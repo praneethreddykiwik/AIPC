@@ -22,6 +22,11 @@ test('every link on the home page leads to a working page', async () => {
   for (const u of new Set([...main.matchAll(/href="(\/[^"#]*)"/g)].map(m => m[1]))) assert.equal((await p.get(u)).statusCode, 200, u);
   assert.match((await p.get('/ask?subject=tax')).body, /value="tax" selected/); assert.doesNotMatch((await p.get('/ask?subject=nonsense')).body, /nonsense/);
 });
+test('the journey on the home page has a flight for every step, and reads well without scripts', async () => {
+  const b = (await new Person().get('/')).body, s = b.slice(b.indexOf('class="trip"'), b.indexOf('class="desk')), legs = [...s.matchAll(/<path d="M([\d ]+)C[\d ]+? (\d+ \d+)"/g)];
+  assert.equal(s.match(/<li><h3>/g)!.length, 5); assert.equal(legs.length, 4); assert.equal(s.match(/class="sign"/g)!.length, 4);
+  legs.forEach((l, i) => assert.equal(l[2], legs[(i + 1) % 4][1], 'each flight starts where the last one ended')); assert.match(s, /class="btn line tplay"[^>]* hidden/, 'no dead button without scripts');
+});
 test('a question goes from ask to solved', async () => {
   const { p, ref } = await answered();
   const page = (await p.get('/questions/' + ref)).body;

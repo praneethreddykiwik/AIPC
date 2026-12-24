@@ -1,5 +1,7 @@
 /** Fifth part of the draft Telugu: people, their work and the member list. A Telugu speaker must check every line. */
 export const fifth: Record<string, string> = {
+  // The journey on the home page
+  'Watch your question travel': 'మీ ప్రశ్న ప్రయాణం చూడండి', 'Your home': 'మీ ఇల్లు', 'Your chapter': 'మీ చాప్టర్', 'An expert': 'నిపుణులు', 'A second check': 'రెండో తనిఖీ', 'Use your own words. You do not need an account.': 'మీ సొంత మాటల్లో రాయండి. ఖాతా అవసరం లేదు.', 'Play again': 'మళ్లీ చూపించండి',
   // Menu and tabs
   'How the team responds': 'బృందం ఎలా స్పందిస్తోంది', 'Members': 'సభ్యులు', 'About': 'మా గురించి', 'Work': 'పని', 'Membership': 'సభ్యత్వం', 'Activity': 'కార్యకలాపాలు', 'Roles': 'పాత్రలు', 'Everyone': 'అందరూ', 'AIPC team': 'AIPC బృందం', 'Paused': 'ఆపినవి', 'Member': 'సభ్యులు', 'All': 'అన్నీ',
   // Accounts

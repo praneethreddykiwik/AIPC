@@ -97,9 +97,30 @@ function banyan() {
   s += [[x - 420, gy + 60, 190, '#30455c', 'man'], [x - 350, gy + 66, 176, '#b9762c', 'sari'], [x - 180, gy + 116, 196, '#f1e8d6', 'white'], [x - 104, gy + 122, 184, '#2f6049', 'sari'], [x + 150, gy + 112, 194, '#3b4c3f', 'man'], [x + 226, gy + 120, 190, '#e0cfa6', 'white'], [x + 302, gy + 114, 180, '#8c3f2b', 'sari'], [x + 470, gy + 40, 168, '#ece3cf', 'white']].map(a => walker(...a)).join('');
   return s + rays(300, 200, W, 12) + `<rect width="${W}" height="${H}" fill="url(#sun)" opacity=".35"/></svg>`;
 }
+/** The valley your question crosses: a chapter, an expert's office, the second reader and your home. The stops in src/home.ts use the same coordinates. */
+function valley() {
+  const W = 2400, H = 1200; let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${defs(W, H, 1500, 240, 1100)}<rect width="${W}" height="${H}" fill="url(#sky)"/><rect width="${W}" height="${H}" fill="url(#sun)"/><g filter="url(#brush)">`;
+  const strokes = (n, top, bottom, cols, from = 0, to = W) => { for (let i = 0; i < n; i++) { const x = rr(from, to), a = top(x), t = R() ** 1.2, y = a + 6 + t * (bottom - a); s += `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(8 + t * 44)}" ry="${f(1.5 + t * 5)}" fill="${cols[Math.floor(R() * cols.length)]}" opacity="${f(rr(.25, .65))}"/>` } };
+  const hill = (top, c) => { s += `<path fill="${c}" d="M0 ${H}${Array.from({ length: 61 }, (_, i) => `L${i * 40} ${f(top(i * 40))}`).join('')}V${H}z"/>` };
+  const far = x => 690 + Math.sin(x / 330) * 34, mid = x => 806 + Math.sin(x / 420 + 1.6) * 26, near = x => 1000 - Math.exp(-(((x - 2030) / 560) ** 2)) * 58 + Math.sin(x / 300) * 12;
+  hill(x => far(x) - 60, '#cfc79a'); hill(far, '#b3b57d'); for (let i = 0; i < 25; i++) s += crown(i * 100, far(i * 100) - rr(0, 24), rr(110, 180), rr(60, 105), i < 15 ? 1 : -1, .6, 80);
+  hill(mid, '#8b9a55'); strokes(900, mid, 1010, ['#e6cf8c', '#6b8142', '#4f6f37', '#d2bb72']);
+  s += '</g>';
+  const stand = (x, y, k, body) => `<path filter="url(#s2)" fill="#2b2310" opacity=".34" d="M${x - 200 * k} ${y - 4}h${440 * k}l${110 * k} ${52 * k}H${x - 110 * k}z"/><g filter="url(#fine)" transform="translate(${x} ${y}) scale(${k})">${body}</g>`;
+  s += stand(330, 830, .74, hall(1)) + stand(985, 836, .62, places.office()) + stand(1420, 846, .66, places.accounts());
+  s += '<g filter="url(#brush)">'; for (const [x, y, w] of [[665, 838, 170], [770, 846, 120], [1195, 850, 150], [1655, 850, 190], [40, 850, 150]]) s += trunk(x, y, w * .7, w * .04, 1, .15) + crown(x, y - w * .95, w, w * .8, 1, .14, 260);
+  // one path joins the four doors
+  s += `<path fill="none" stroke="#d9bd86" stroke-width="30" stroke-linecap="round" d="M330 846C420 930 820 900 985 846M985 850C1120 930 1320 920 1420 856M1420 860C1500 960 1720 930 2030 990"/><path fill="none" stroke="#f6e3b2" stroke-width="10" stroke-linecap="round" opacity=".7" d="M340 852C430 924 820 896 975 852M995 858C1120 920 1310 914 1410 862M1430 868C1510 952 1720 922 2010 980"/>`;
+  hill(near, '#6f8148'); strokes(1100, near, H, ['#2f4a27', '#506b35', '#d0bd62', '#8b9a4c', '#3d5a2e']);
+  s += '</g>' + stand(2030, 992, 1.12, places.home());
+  s += '<g filter="url(#brush)">' + trunk(2350, 1040, 420, 20, -1, 0) + crown(2370, 520, 420, 400, -1, .02, 900, '#14291c', '#41683a', '#cdb75c') + crown(1640, 1090, 260, 90, 1, 0, 300) + crown(60, 1110, 380, 130, 1, 0, 400) + '</g>';
+  s += [[560, 890, 62, '#8c3f2b', 'sari'], [604, 894, 66, '#ece3cf', 'white'], [1240, 902, 64, '#30455c', 'man'], [1662, 1030, 118, '#2f6049', 'sari'], [1716, 1036, 126, '#b9762c', 'man']].map(a => walker(...a)).join('');
+  return s + `<rect width="${W}" height="${H}" fill="url(#sun)" opacity=".35"/></svg>`;
+}
 const grain = async (w, hh) => sharp({ create: { width: w, height: hh, channels: 3, background: '#808080', noise: { type: 'gaussian', mean: 128, sigma: 13 } } }).png().toBuffer();
 const save = async (svg, w, hh, name, sizes, q = 74) => { const g = await grain(w, hh), png = await sharp(Buffer.from(svg), { unlimited: true }).composite([{ input: g, blend: 'soft-light' }])  .png().toBuffer(), m = Math.round(w * .012), cut = await sharp(png).extract({ left: m, top: m, width: w - 2 * m, height: hh - 2 * m }).toBuffer(); for (const z of sizes) await sharp(cut).resize(z).webp({ quality: q }).toFile(`public/art/${name}${z === sizes[0] ? '' : '-s'}.webp`) };
 const only = process.argv[2];
 if (!only || only === 'avenue') { seed = 7; await save(avenue(), 2400, 1250, 'avenue', [2000, 1000]) }
 if (!only || only === 'banyan') { seed = 23; await save(banyan(), 1400, 1150, 'banyan', [1100, 700]) }
+if (!only || only === 'valley') { seed = 41; await save(valley(), 2400, 1200, 'valley', [2000, 1200], 70) }
 for (const id of Object.keys(places)) if (!only || only === id) { seed = 91; await save(scene(id), 960, 720, id, [720]) }
