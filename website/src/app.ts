@@ -64,7 +64,7 @@ export async function build(db: Db, opts: { log?: boolean; limit?: boolean } = {
     if (!ok) throw new Oops('This form came from another place. Open the page again and retry.', 403);
     const rule = opts.limit !== false && limits.find(l => l[0].test(path));
     if (rule) {
-      const k = req.ip + rule[0].source, now = Date.now(), v = hits.get(k);
+      const k = (config.visitorHeader && String(req.headers[config.visitorHeader] ?? '') || req.ip) + rule[0].source, now = Date.now(), v = hits.get(k);
       if (hits.size > 5000) for (const [a, b] of hits) if (b.until < now) hits.delete(a);
       if (!v || v.until < now) hits.set(k, { n: 1, until: now + rule[2] * 6e4 });
       else if (++v.n > rule[1]) throw new Oops('Too many tries. Please wait a little and try again. If you are in danger, call 112.', 429);

@@ -37,6 +37,8 @@ export const config = {
   alertUrl: (process.env.ALERT_URL || '').trim(),
   /** How many trusted servers, such as a load balancer, stand in front of the site. */
   trustProxy: Number(process.env.TRUST_PROXY) || 0,
+  /** Render sits behind Cloudflare, which writes each visitor's own address in this header. Elsewhere a visitor could fake it. */
+  visitorHeader: process.env.RENDER ? 'cf-connecting-ip' : '',
   secure: address.startsWith('https://'),
 };
 
