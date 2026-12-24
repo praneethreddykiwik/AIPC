@@ -47,7 +47,6 @@ function avenue() {
   for (let i = 0; i < 9; i++) { const t = .05 * 1.5 ** i, hz = Math.max(0, .5 - i * .075), y = hy + 8 + t * 330; for (const side of [-1, 1]) { const x = vx + side * (150 + t * (side < 0 ? 760 : 700)), th = 80 + t * 560, w = 130 + t * 640; if (x < -500 || x > W + 500) continue;
     s += `<ellipse cx="${f(x - side * -30)}" cy="${f(y)}" rx="${f(w * .5)}" ry="${f(6 + t * 22)}" fill="#22301a" opacity=".5"/>` + trunk(x, y, th, 5 + t * 30, -side, hz * .7) + crown(x + side * w * .1, y - th - w * .12, w * 1.12, w * .72, -side, hz, 420 + i * 60) } }
   s += '</g>' + rays(vx + 40, 300, W, 16) + `<rect width="${W}" height="${H}" fill="url(#sun)" opacity=".45"/>`;
-  s += [[vx - 30, 800, 44, '#8c3f2b', 'sari'], [vx + 24, 806, 48, '#ece3cf', 'white'], [vx + 96, 850, 72, '#30455c', 'man'], [vx - 128, 862, 80, '#d8c7a0', 'white'], [vx - 178, 868, 78, '#2f6049', 'sari'], [vx + 236, 950, 128, '#b9762c', 'sari'], [vx + 306, 958, 138, '#f1e8d6', 'white'], [vx - 330, 1010, 168, '#3b4c3f', 'man']].map(a => walker(...a)).join('');
   s += '<g filter="url(#brush)">' + crown(2330, 60, 620, 330, -1, 0, 700, '#0d1c12', '#2c4a26', '#a99a45') + crown(1750, -70, 520, 210, -1, .06, 400, '#12241a', '#3a5a30', '#c2ac52') + '</g></svg>';
   return s;
 }

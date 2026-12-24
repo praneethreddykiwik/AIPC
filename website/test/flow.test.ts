@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { openDb, connection, escalate, upkeep, sharp, db, app, Person, as, soon, Q, good, send, status, answered, approve } from './help.ts';
+// After help.ts, which gives the tests their own settings.
+const { scenes } = await import('../src/film.ts'), { pictureFor } = await import('../src/home.ts');
 
 test('every public page opens, in both languages', async () => {
   const p = new Person();
@@ -22,11 +24,14 @@ test('every link on the home page leads to a working page', async () => {
   for (const u of new Set([...main.matchAll(/href="(\/[^"#]*)"/g)].map(m => m[1]))) assert.equal((await p.get(u)).statusCode, 200, u);
   assert.match((await p.get('/ask?subject=tax')).body, /value="tax" selected/); assert.doesNotMatch((await p.get('/ask?subject=nonsense')).body, /nonsense/);
 });
-test('the journey on the home page has a flight for every step, and reads well without scripts', async () => {
-  const b = (await new Person().get('/')).body, s = b.slice(b.indexOf('class="trip"'), b.indexOf('class="desk')), legs = [...s.matchAll(/<path d="M([\d ]+)C[\d ]+? (\d+ \d+)"/g)];
-  assert.equal(s.match(/<li><h3>/g)!.length, 5); assert.equal(legs.length, 4); assert.equal(s.match(/class="sign"/g)!.length, 4);
-  legs.forEach((l, i) => assert.equal(l[2], legs[(i + 1) % 4][1], 'each flight starts where the last one ended')); assert.match(s, /class="btn line tplay"[^>]* hidden/, 'no dead button without scripts');
+test('the history film has a picture and a story for every scene, and reads well without scripts', async () => {
+  const p = new Person(), b = (await p.get('/')).body, s = b.slice(b.indexOf('id="film"'), b.indexOf('id="after-film"')), at = s.match(/data-at="([\d ]+)"/)![1].split(' ').map(Number), n = +s.match(/data-frames="(\d+)"/)![1];
+  assert.equal(at.length, scenes.length); assert.equal(s.match(/class="fcap"/g)!.length, scenes.length); assert.ok(at.every((x, i) => x < n && (!i || x > at[i - 1])), 'scenes are in order');
+  assert.ok(scenes.every((x, i) => !i || x[3] > scenes[i - 1][3]), 'times are in order');
+  for (let i = 0; i < n; i++) for (const d of 'fs') assert.ok(existsSync(`public/film/${d}/${i}.webp`), `${d}/${i}`);
+  assert.equal((await p.get(`/static/film/f/${n - 1}.webp`)).statusCode, 200); assert.match(s, /<canvas[^>]* hidden/); assert.match(s, /class="wrap frail" hidden/, 'no dead buttons without scripts');
 });
+test('pictures on updates fit their words', () => { assert.deepEqual(['Starting a small business: open session', 'Rental agreement questions', 'GST for new traders', 'Chapter news'].map(pictureFor), ['shop', 'home', 'accounts', 'office']) });
 test('a question goes from ask to solved', async () => {
   const { p, ref } = await answered();
   const page = (await p.get('/questions/' + ref)).body;

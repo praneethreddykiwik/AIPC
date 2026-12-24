@@ -18,7 +18,8 @@
     "load": "node scripts/load.mjs",
     "check": "tsc --noEmit",
     "build:map": "esbuild client/map3d.js --bundle --minify --format=iife --target=es2022 --legal-comments=eof --outfile=public/map3d.js && node -e \"const z=require('zlib'),f=require('fs');f.writeFileSync('public/map3d.js.br',z.brotliCompressSync(f.readFileSync('public/map3d.js')))\"",
-    "build:art": "node scripts/paint.mjs"
+    "build:art": "node scripts/paint.mjs",
+    "build:film": "node scripts/film.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",
