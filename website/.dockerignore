@@ -1,0 +1,9 @@
+node_modules
+data
+backups
+certs
+test
+.env
+.env.*
+.claude
+*.md

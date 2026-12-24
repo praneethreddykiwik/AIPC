@@ -1,0 +1,85 @@
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { statSync } from 'node:fs';
+import { join } from 'node:path';
+import { h, raw, rupees, type Raw } from './html.ts';
+import { inTelugu, translator, type T } from './i18n.ts';
+import { config, rules } from './config.ts';
+import type { User } from './auth.ts';
+import { guarded, may, type Right } from './access.ts';
+import type { Db } from './db.ts';
+import { Oops } from './questions.ts';
+
+export type C = { req: FastifyRequest; reply: FastifyReply; db: Db; user: User | null; lang: string; t: T; path: string };
+type Handler = (c: C, body: Record<string, any>, p: Record<string, string>) => unknown;
+export type App = { get(url: string, fn: Handler): void; post(url: string, fn: Handler): void; raw: FastifyInstance };
+
+/** The address of a file in public/. It changes when the file changes, so browsers can keep the file and still never show an old one. */
+export const asset = (f: string) => { try { const s = statSync(join(config.root, 'public', f)); return `/static/${f}?v=${s.size.toString(36)}${Math.round(s.mtimeMs).toString(36)}` } catch { return '/static/' + f } };
+
+export const seal = (cls = '') => h`<svg class="${cls}" aria-hidden="true" viewBox="0 0 100 100"><use href="${asset('logo.svg')}#seal" width="100" height="100"/></svg>`;
+export const mark = (w: number, x: number) => h`<svg viewBox="0 0 ${w} ${x}" width="${w}" height="${x}" aria-hidden="true"><use href="${asset('logo.svg')}#mark" width="${w}" height="${x}"/></svg>`;
+
+/** Trimmed text from a form, with a length limit. */
+export const str = (b: Record<string, any>, k: string, max = 200) => (typeof b?.[k] === 'string' ? b[k] : '').replace(/\r\n/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim().slice(0, max);
+export const list = (b: Record<string, any>, k: string): string[] => ([] as any[]).concat(b?.[k] ?? []).filter(x => typeof x === 'string');
+export const num = (v: unknown) => { const n = Number(v); return Number.isSafeInteger(n) && n > 0 && n < 2 ** 31 ? n : 0 };
+export const isEmail = (s: string) => s.length <= 200 && /^[^\s@<>"',;:]+@[^\s@<>"',;:]+\.[a-z0-9-]{2,}$/i.test(s);
+/** Only paths on this site, so a link cannot send someone elsewhere after sign-in. */
+export const safeNext = (s: string) => /^\/(?![/\\])[\w\-./?=&%]*$/.test(s) ? s : '';
+
+/** Links for the work area. A line without an address is a heading. */
+export function teamMenu(u: User): [string, string][] {
+  const all: [string, [Right, string, string][]][] = [
+    ['Control room', [['threads', '/admin', 'Overview'], ['threads', '/admin/threads', 'Message threads'], ['threads', '/admin/work', 'Team workload'], ['accounts', '/admin/accounts', 'Accounts'], ['mail', '/admin/mail', 'Emails'], ['openings', '/admin/openings', 'Opened questions'], ['settings', '/admin/settings', 'Settings and pauses'], ['health', '/admin/health', 'Health and costs'], ['oldmembers', '/admin/old-members', 'Old members']]],
+    ['Questions', [['inbox', '/team/inbox', 'Question inbox'], ['inbox', '/team/similar', 'Similar questions'], ['answer', '/team/answers', 'My answers'], ['review', '/team/review', 'Second review'], ['complaints', '/office/complaints', 'Complaints']]],
+    ['Members', [['verify', '/team/verify', 'Verification desk'], ['moderate', '/office/talks', 'Discussion desk'], ['content', '/office/offers', 'Offers from members'], ['mentors', '/office/mentors', 'Mentors']]],
+    ['Website', [['content', '/office/content', 'Guides and updates'], ['pages', '/office/media', 'Photos and videos'], ['pages', '/office/pages', 'Site pages'], ['lessons', '/office/lessons', 'Lessons']]],
+    ['Events and network', [['events', '/office/events', 'Event sign-ups'], ['policy', '/office/policy', 'Policy desk'], ['providers', '/office/providers', 'Outside help list'], ['companies', '/office/companies', 'Companies']]],
+    ['People', [['people', '/office/people', 'People and roles'], ['people', '/office/access', 'Who can do what'], ['people', '/office/experts', 'Expert approvals'], ['chapters', '/office/chapters', 'Chapters']]],
+    ['Records', [['reports', '/team/reports', 'Activity reports'], ['national', '/team/national', 'National results'], ['refunds', '/office/finance', 'Finance desk'], ['log', '/office/activity', 'Activity log']]],
+  ];
+  const l = all.map(([k, v]) => [k, v.filter(x => may(u, x[0])).map(x => [x[1], x[2]])] as [string, [string, string][]]).filter(x => x[1].length);
+  return l.flatMap(([k, v]) => [...(l.length > 2 ? [['', k] as [string, string]] : []), ...v]);
+}
+export const teamNav = (u: User) => teamMenu(u).filter(x => x[0]);
+const accountNav: [string, string][] = [['/account', 'Dashboard'], ['/account/roles', 'My access'], ['/account/questions', 'My questions'], ['/account/messages', 'Messages'], ['/account/profile', 'Profile'], ['/account/verification', 'Verification'], ['/account/membership', 'Membership'], ['/members', 'Member discussions'], ['/mentors', 'Mentoring'], ['/account/events', 'My events'], ['/account/contributions', 'My contributions'], ['/account/safety', 'Sign-in safety'], ['/account/privacy', 'Privacy choices']];
+const flashes: Record<string, string> = { saved: 'Saved.', invited: 'We emailed an invitation. The role starts when the person accepts it.', sent: 'Sent.', done: 'Done.', welcome: 'You are signed in.', out: 'You are signed out.', delegated: 'Passed to the expert. They have an email.', reviewsent: 'Sent for review. The visitor will not see it until a second person approves it.', approved: 'Approved. The visitor has an email with a private link.', back: 'Sent back.', decided: 'Decision saved. The applicant has an email.', closed: 'Your account is closed.', published: 'Published.', removed: 'Removed.', read: 'Marked as read.', waiting: 'Sent for approval. A colleague must approve it before it goes live.', opened: 'Opened for one hour. We recorded your reason.', safe: 'The second step is on.', reported: 'Thank you. The office team will look at it.' };
+
+type Page = { title: string; body: Raw; cls?: string; status?: number; area?: 'team' | 'account'; scripts?: string[]; error?: string };
+/** Lists of cards use h3. When no h2 comes first, screen readers get a hidden one, so no level is skipped. */
+const inOrder = (s: string) => s.replace(/<\/h1>(?=(?:(?!<h2)[\s\S])*?<h3)/, '</h1><h2 class="vh">List</h2>');
+export function page(c: C, p: Page) {
+  const { t, user, path } = c, cur = (u: string) => path === u || (u !== '/' && u !== '/account' && u !== '/admin' && path.startsWith(u + '/')) ? raw(' aria-current="page"') : '';
+  const nav: [string, string][] = [['/help', 'Get help'], ['/chapters', 'Chapters'], ['/leaders', 'Leaders'], ['/updates', 'Updates'], ['/story', 'Our story'], ['/about', 'About']];
+  const team = user ? teamNav(user) : [], side = p.area === 'team' ? teamMenu(user!) : p.area === 'account' ? accountNav : [];
+  const flash = flashes[String((c.req.query as any)?.ok ?? '')];
+  const notes = h`${flash ? h`<p class="note good" role="status">${flash}</p>` : ''}${p.error ? h`<p class="note bad" role="alert">${p.error}</p>` : ''}`;
+  const out = h`<!doctype html><html lang="${c.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${p.title}${p.title.includes('AIPC') ? '' : ' | AIPC'}</title><meta name="description" content="Free help from professionals, for anyone in India. Part of the Indian National Congress.">${config.demo ? raw('<meta name="robots" content="noindex">') : ''}
+<meta name="theme-color" content="#214D3D"><link rel="icon" href="${asset('icon.svg')}"><link rel="preload" href="/static/fonts/eb-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${asset('site.css')}"><script src="${asset('site.js')}" defer></script>${(p.scripts ?? []).map(s => h`<script src="${asset(s)}" defer></script>`)}</head>
+<body class="${p.cls ?? ''}" data-p="${path.split('/')[1]}"><a class="skip" href="#main">Skip to content</a>
+${config.demo ? h`<aside class="demo" aria-label="Demo notice">Demo. Not the official AIPC website. Team members, questions and payments are fictional. <a href="/demo">Demo guide</a> <a href="/demo/inbox">Test inbox</a></aside>` : ''}
+<div class="util" role="region" aria-label="${t('Quick links')}"><div class="wrap"><div><a class="tel1" href="tel:112"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l4 4-2 3c1 3 3 5 6 6l3-2 4 4-2 3C10 21 3 14 3 5z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>${t('Emergency')} <b>112</b></span></a><a class="xs" href="tel:1930">${t('Online fraud')} <b>1930</b></a></div>
+<div>${team.length ? h`<a href="${team[0][0]}"${p.area === 'team' ? raw(' aria-current="page"') : ''}>${t('My work')}</a>` : ''}${user ? h`<a href="/account"${p.area === 'account' ? raw(' aria-current="page"') : ''}>${t('My account')}${user.unread ? h` <b class="dot">${user.unread}<span class="vh"> new messages</span></b>` : ''}</a>` : h`<a href="/signin"${cur('/signin')}>${t('Sign in')}</a>`}<form method="post" action="/language"><input type="hidden" name="back" value="${path}"><button class="lang" data-as-written name="to" value="${c.lang === 'te' ? 'en' : 'te'}" lang="${c.lang === 'te' ? 'en' : 'te'}">${c.lang === 'te' ? 'English' : 'తెలుగు'}</button></form></div></div></div>
+<header class="top"><div class="wrap"><a class="brand" href="/" aria-label="AIPC, All India Professionals’ Congress">${seal()}<b>AIPC</b><span>All India<br>Professionals’<br>Congress</span></a>
+<nav id="nav" aria-label="Main">${nav.map(([u, l]) => h`<a href="${u}"${cur(u)}>${t(l)}</a>`)}<a class="only-m" href="/ask">${t('Ask a question')}</a><a class="only-m" href="/join">${t('Join')}</a></nav><div class="acts"><a class="seek" href="/search"${cur('/search')} aria-label="${t('Search')}"><svg viewBox="0 0 24 24" width="22" aria-hidden="true"><circle cx="10" cy="10" r="6.500" fill="none" stroke="currentColor" stroke-width="1.800"/><path d="M15 15l6 6" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/></svg></a><a class="btn" href="/ask">${t('Ask a question')}</a><a class="btn gold" href="/join">${t('Join')}</a></div><button class="menu-btn" aria-expanded="false" aria-controls="nav">${t('Menu')}</button></div></header>
+<main id="main">${side.length ? h`<div class="work"><nav class="side" aria-label="${p.area === 'team' ? 'My work' : 'My account'}">${side.map(([u, l]) => !u ? h`<b>${l}</b>` : h`<a href="${u}"${cur(u)}>${l}${u === '/account/messages' && user?.unread ? h` <b class="dot">${user.unread} new</b>` : ''}</a>`)}<form method="post" action="/signout"><button>Sign out</button></form></nav><div class="pane">${notes}${p.body}</div></div>` : h`${notes.s ? h`<div class="wrap">${notes}</div>` : ''}${p.body}`}</main>
+<footer class="foot"><div class="wrap"><div class="fcols"><div><div class="fb">${seal()}<b>All India Professionals’ Congress</b></div><p>${t('Free help from professionals, for anyone in India.')}</p></div>
+${([['Get help', [['/ask', 'Ask a question'], ['/help', 'Read a guide'], ['/schemes', 'Government schemes'], ['/outside-help', 'Outside help'], ['/chapters', 'Chapters'], ['/contact', 'Help and contact'], ['/complaints', 'Complaints']]], ['About', [['/about', 'About'], ['/story', 'Our story'], ['/leaders', 'Leaders'], ['/updates', 'Updates'], ['/gallery', 'Photos and videos'], ['/professions', 'Professions'], ['/policy', 'Policy topics'], ['/learn', 'Learning hub'], ['/companies', 'Companies and donations'], ['/join', 'Become a verified member']]], ['Your safety', [['/respect', 'Safe and respectful'], ['/privacy', 'Privacy'], ['/terms', 'Terms'], ['/accessibility', 'Accessibility']]]] as [string, [string, string][]][]).map(([n, l]) => h`<div><h2>${t(n)}</h2><ul>${l.map(([u, x]) => h`<li><a href="${u}">${t(x)}</a></li>`)}</ul></div>`)}</div><p class="fend">${t('AIPC is part of the Indian National Congress. It is not a government service. Help never depends on membership, donation or political support.')}</p></div></footer></body></html>`;
+  return c.reply.code(p.status ?? 200).type('text/html; charset=utf-8').header('Cache-Control', user || p.area || path.startsWith('/questions') ? 'no-store' : 'no-cache').send((c.lang === 'te' ? inTelugu(inOrder(out.s)) : inOrder(out.s)).replaceAll('{fee}', rupees(rules.fee)));
+}
+
+/** The banner at the top of ordinary pages. site.css picks its painting from the page's address. */
+export const hero = (title: string, text = '', extra: Raw | string = '') => h`<section class="hero"><div class="wrap"><h1>${title}</h1>${text ? h`<p>${text}</p>` : ''}${extra}</div></section>`;
+export const options = (o: Record<string, string> | string[], v = '', first = '') => h`${first ? h`<option value="">${first}</option>` : ''}${(Array.isArray(o) ? o.map(x => [x, x]) : Object.entries(o)).map(([k, l]) => h`<option value="${k}"${k === v ? raw(' selected') : ''}>${l}</option>`)}`;
+export const back = (c: C, url: string, ok = '') => c.reply.redirect(ok ? url + (url.includes('?') ? '&' : '?') + 'ok=' + ok : url, 303);
+/** Stops here unless the person is signed in and holds one of these rights (see access.ts). */
+export function need(c: C, ...l: Right[]): User {
+  const u = c.user;
+  if (!u) throw new Oops('signin', 401);
+  const mine = l.filter(r => may(u, r));
+  if (l.length && !mine.length) throw new Oops('Your account does not have this role.', 403);
+  // In the demo the second step is asked only of people who set it up.
+  if (mine.length && mine.every(r => guarded.includes(r)) && !u.strong && (u.second || !config.demo)) throw new Oops('second step', 428);
+  return u;
+}

@@ -1,0 +1,54 @@
+{
+  "name": "aipc-website",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/server.ts",
+    "dev": "node --watch src/server.ts",
+    "reset": "node src/reset.ts",
+    "backup": "node src/backup.ts",
+    "restore": "node src/backup.ts restore",
+    "first-admin": "node src/admin.ts",
+    "email-test": "node src/email-test.ts",
+    "test": "node --test --test-concurrency=4 test/*.test.ts",
+    "load": "node scripts/load.mjs",
+    "check": "tsc --noEmit",
+    "build:map": "esbuild client/map3d.js --bundle --minify --format=iife --target=es2022 --legal-comments=eof --outfile=public/map3d.js && node -e \"const z=require('zlib'),f=require('fs');f.writeFileSync('public/map3d.js.br',z.brotliCompressSync(f.readFileSync('public/map3d.js')))\"",
+    "build:art": "node scripts/paint.mjs"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@fastify/compress": "^9.4.2",
+    "@fastify/cookie": "^11.1.6",
+    "@fastify/formbody": "^9.0.2",
+    "@fastify/multipart": "^10.1.10",
+    "@fastify/static": "^11.0.0",
+    "fastify": "^5.12.10",
+    "nodemailer": "^11.1.0",
+    "pg": "^8.23.1",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@fontsource/eb-garamond": "^5.3.1",
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/noto-sans-telugu": "^5.3.1",
+    "@fontsource/noto-serif-telugu": "^5.3.1",
+    "@types/jsdom": "^30.0.0",
+    "@types/node": "^26.6.12",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pg": "^8.23.1",
+    "axe-core": "^4.14.1",
+    "esbuild": "^0.28.2",
+    "jsdom": "^31.3.0",
+    "polygon-clipping": "^0.15.7",
+    "three": "^0.188.0",
+    "topojson-client": "^3.1.0",
+    "topojson-server": "^3.0.1",
+    "topojson-simplify": "^3.0.3",
+    "typescript": "^7.1.2"
+  }
+}
