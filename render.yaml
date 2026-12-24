@@ -1,0 +1,29 @@
+# Puts the DEMO online on Render's free plan. Not for real people: anyone can sign in as any sample person.
+# The free plan is too small for the built-in database, so the data lives in Supabase, in its own schema.
+services:
+  - type: web
+    name: aipc-demo
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: website
+    healthCheckPath: /health
+    envVars:
+      - key: DEMO
+        value: "on"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: DATABASE_SCHEMA
+        value: aipc_render
+      - key: DATABASE_POOL
+        value: "4"
+      - key: APP_SECRET
+        generateValue: true
+      # Render asks for these three. Copy the first two from website/.env.
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_PASSWORD
+        sync: false
+      # The whole text of website/certs/prod-ca-2021.crt
+      - key: DATABASE_CA
+        sync: false

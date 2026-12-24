@@ -109,6 +109,12 @@ Do not add `aipc` to the exposed schemas in Supabase's Data API settings. Demo d
 
 For virus checks, run ClamAV next to the site and set `CLAMAV=host:3310`. While it is set but not answering, new documents are refused.
 
+## Share the demo on Render
+
+Only for showing the demo. Anyone with the link can sign in as any sample person, so never enter real details.
+
+`render.yaml` in the main folder holds the settings. The free plan has 512 MB of memory. The built-in database needs more, so use Supabase with its own schema, such as `DATABASE_SCHEMA=aipc_render`. Put the text of the Supabase certificate in `DATABASE_CA`. Render sets the web address and port by itself. The free plan sleeps after 15 quiet minutes and blocks the usual email ports, so do not use it for the real site.
+
 ## Speed
 
 Public pages remember what they read from the database for up to a minute, and signed-in details for 30 seconds. After a quiet spell, a page may show what it remembered (up to 10 minutes old) once while it fetches the latest. Every change made on the site clears this at once. A change made straight in the Supabase dashboard can take that long to show. This is one more reason to run one copy of the site.

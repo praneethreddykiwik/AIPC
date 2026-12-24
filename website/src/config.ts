@@ -21,10 +21,12 @@ function secret() {
 }
 
 const port = Number(process.env.PORT || 4820);
+// Render gives the site its own address, so nobody has to type it.
+const address = process.env.BASE_URL || process.env.RENDER_EXTERNAL_URL || '';
 export const config = {
   root, dataDir, demo, port,
   host: process.env.HOST || '127.0.0.1',
-  baseUrl: (process.env.BASE_URL || `http://localhost:${port}`).replace(/\/$/, ''),
+  baseUrl: (address || `http://localhost:${port}`).replace(/\/$/, ''),
   databaseUrl: (process.env.DATABASE_URL || '').trim(),
   secret: secret(),
   smtpUrl: (process.env.SMTP_URL || '').trim(),
@@ -35,7 +37,7 @@ export const config = {
   alertUrl: (process.env.ALERT_URL || '').trim(),
   /** How many trusted servers, such as a load balancer, stand in front of the site. */
   trustProxy: Number(process.env.TRUST_PROXY) || 0,
-  secure: (process.env.BASE_URL || '').startsWith('https://'),
+  secure: address.startsWith('https://'),
 };
 
 /** Rules the team may change later. Kept together so nobody hunts through the code. */
