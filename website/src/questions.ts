@@ -277,6 +277,7 @@ export async function release(t: Q, userId: number, actor: number | null, why: s
 /** Runs every minute. Ends approvals that ran out, and warns the office team about what needs a fresh check. */
 export async function upkeep(db: Db) {
   const office = async (t: Q, subject: string, body: string, path: string) => { for (const u of await t.q(`SELECT DISTINCT u.email FROM live_grants g JOIN users u ON u.id=g.user_id WHERE g.role IN('office','admin')`)) await sendEmail(t, u.email, subject, body, path, 'Open') };
+  await db.q(`DELETE FROM signins WHERE at<now()-interval '180 days'`);
   await db.tx(async t => {
     for (const g of await t.q(`UPDATE grants g SET ended_at=now() FROM users u WHERE u.id=g.user_id AND g.ended_at IS NULL AND g.expires_at<now() RETURNING g.user_id, g.role, g.subject, u.name, u.email`)) {
       await t.q(`INSERT INTO audit(actor_id,action,target,reason) VALUES(NULL,'ended role',$1,'The approval ran out')`, [`${g.role} ${g.subject} for ${g.name}`]);

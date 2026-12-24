@@ -6,22 +6,21 @@ import { may } from '../access.ts';
 import { editable, loadSettings, pauses, type Setting } from '../settings.ts';
 import { facts, history, late } from './team.ts';
 import { audit } from './office.ts';
-import { membership } from '../membership.ts';
 import type { Q, Row } from '../db.ts';
 
 const { Oops } = Qn;
 const open = `status IN('new','assigned','waiting','review')`, overdue = `status IN('new','assigned','review') AND due_at<now()`;
 /** How long ago, in one short phrase. */
-const ago = (d: any) => { const m = Math.max(0, Math.round((Date.now() - +new Date(d)) / 6e4)); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${plural(Math.round(m / 60), 'hour')} ago` : `${plural(Math.round(m / 1440), 'day')} ago` };
-const hidden = (e: string) => e.replace(/^(.).*?(@.*)$/, '$1•••$2');
+export const ago = (d: any) => { const m = Math.max(0, Math.round((Date.now() - +new Date(d)) / 6e4)); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${plural(Math.round(m / 60), 'hour')} ago` : `${plural(Math.round(m / 1440), 'day')} ago` };
+export const hidden = (e: string) => e.replace(/^(.).*?(@.*)$/, '$1•••$2');
 /** What happened, in words. The words people wrote are never shown here. */
 const said: Record<string, string> = {
   question: 'A visitor asked a question', reply: 'The visitor replied to the expert', followup: 'The visitor asked for more help', help: 'The visitor asked the support team for help',
   answer: 'A checked answer was sent', clarify: 'The expert asked the visitor for a detail', cannot: 'AIPC wrote why it cannot help', support: 'The support team wrote to the visitor',
 };
-const did: Record<string, string> = { received: 'Arrived', delegated: 'Passed on', acknowledged: 'Seen by the head', moved: 'Moved', returned_to_head: 'Returned by the expert', sent_back: 'Sent back by the reviewer', reminded: 'Late reminder', escalated: 'Moved up a level', corrected: 'Answer called back', approved: 'Approved by the reviewer', review: 'Sent for review', solved: 'Solved', reopened: 'Open again', closed: 'Closed', nudged: 'Reminder', note: 'Note', support_wrote: 'Support', grouped: 'Grouped', ungrouped: 'Ungrouped', reopened_by_support: 'Reopened', invited: 'Another expert asked', part: 'Part added', part_no: 'Part declined' };
+export const did: Record<string, string> = { received: 'Arrived', delegated: 'Passed on', acknowledged: 'Seen by the head', moved: 'Moved', returned_to_head: 'Returned by the expert', sent_back: 'Sent back by the reviewer', reminded: 'Late reminder', escalated: 'Moved up a level', corrected: 'Answer called back', approved: 'Approved by the reviewer', review: 'Sent for review', solved: 'Solved', reopened: 'Open again', closed: 'Closed', nudged: 'Reminder', note: 'Note', support_wrote: 'Support', grouped: 'Grouped', ungrouped: 'Ungrouped', reopened_by_support: 'Reopened', invited: 'Another expert asked', part: 'Part added', part_no: 'Part declined' };
 /** These repeat another line, or are only for the visitor. */
-const skip = ['with_expert', 'moved_public', 'correcting'];
+export const skip = ['with_expert', 'moved_public', 'correcting'];
 
 export function adminPages(app: App) {
   app.get('/admin', async c => {
@@ -132,52 +131,6 @@ ${['new', 'assigned', 'waiting', 'review'].includes(q.status) ? form('close', 'C
 <h2>Second reviewers</h2><ul class="lines">${r.map(x => h`<li><span>${x.name}</span><span>${x.done} checked in 30 days</span></li>`)}</ul>
 <h2 id="desk">Verification desk</h2><p>${plural(d!.waiting, 'application')} waiting${d!.appeals ? `, ${plural(d!.appeals, 'appeal')} among them` : ''}. ${d!.oldest ? `The oldest came ${ago(d!.oldest)}. ` : ''}${d!.done} decided in 30 days. Only the verification team opens proof documents.</p>` });
   });
-
-  // ---------- Accounts ----------
-  app.get('/admin/accounts', async c => {
-    need(c, 'accounts'); const f = c.req.query as any, text = str(f, 'q', 200), team = f.show === 'team', stopped = f.show === 'paused';
-    const l = text.length >= 3 || team || stopped ? await c.db.q(`SELECT u.id,u.name,u.email,u.district,u.state,u.paused_at,u.created_at,(SELECT string_agg(DISTINCT g.role,',') FROM live_grants g WHERE g.user_id=u.id) roles FROM users u WHERE closed_at IS NULL AND ${team ? `EXISTS(SELECT 1 FROM live_grants g WHERE g.user_id=u.id)` : stopped ? 'paused_at IS NOT NULL' : `(u.name ILIKE '%'||$1||'%' OR u.email ILIKE '%'||$1||'%' OR (length($1)>=10 AND u.phone LIKE '%'||$1||'%'))`} ORDER BY u.name LIMIT 50`, team || stopped ? [] : [text.replace(/[\\%_]/g, '\\$&')]) : [];
-    return page(c, { title: 'Accounts', area: 'team', body: h`<h1>Accounts</h1><p class="lead">Find a person to help them sign in, or to see where they are stuck.</p><form class="find" action="/admin/accounts"><input name="q" value="${text}" minlength="3" maxlength="200" aria-label="Find an account" placeholder="Name, email or phone"><button class="btn">Find</button></form><nav class="pills" aria-label="Show"><a href="/admin/accounts?show=team"${team ? raw(' aria-current="true"') : ''}>AIPC team</a><a href="/admin/accounts?show=paused"${stopped ? raw(' aria-current="true"') : ''}>Paused</a></nav>
-${l.map(x => h`<a class="card link qrow" href="/admin/accounts/${x.id}"><div><h3>${x.name || 'No name yet'}</h3><p>${hidden(x.email)}. ${[x.district, x.state].filter(Boolean).join(', ') || 'Place not given'}. Since ${day(x.created_at)}.</p></div><span>${x.paused_at ? h`<span class="tag late">Paused</span> ` : ''}${(x.roles ?? '').split(',').filter(Boolean).map((r: string) => h`<span class="tag">${roleNames[r]}</span> `)}</span></a>`)}${!l.length && (text || team || stopped) ? h`<div class="empty"><h2>Nobody found</h2><p>${text && text.length < 3 ? 'Type at least three letters.' : 'Check the spelling. A person gets an account when they first sign in.'}</p></div>` : ''}` });
-  });
-  const account = async (c: C, id: number, error = '') => {
-    const u = need(c, 'accounts'), x = await c.db.one(`SELECT id,name,email,phone,state,district,profession,created_at,paused_at,closed_at,totp<>'' AS second,(SELECT count(*)::int FROM sessions s WHERE s.user_id=users.id AND expires_at>now()) sessions,(SELECT max(created_at) FROM sessions s WHERE s.user_id=users.id) seen,(SELECT count(*)::int FROM emails e WHERE e.to_email=users.email AND status='failed') failed FROM users WHERE id=$1 AND closed_at IS NULL`, [id]);
-    if (!x) throw new Oops('Account not found.', 404);
-    const [roles, qs, a, m, log] = await Promise.all([
-      c.db.q(`SELECT g.role,g.subject,g.expires_at,g.suspended_at,c.name chapter FROM grants g LEFT JOIN chapters c ON c.id=g.chapter_id WHERE user_id=$1 AND ended_at IS NULL ORDER BY g.id`, [id]), c.db.q(`SELECT ref,subject,status,created_at FROM questions WHERE email=$1 ORDER BY id DESC LIMIT 20`, [x.email]),
-      c.db.one(`SELECT ref,status,created_at FROM applications WHERE user_id=$1 ORDER BY id DESC LIMIT 1`, [id]), membership(c.db, id), c.db.q(`SELECT a.action,a.target,a.reason,a.created_at,u.name FROM audit a LEFT JOIN users u ON u.id=a.actor_id WHERE a.target=$1 ORDER BY a.id DESC LIMIT 10`, ['account ' + id]),
-    ]);
-    const stop = may(u, 'stop') && x.id !== u.id, go = `/admin/accounts/${id}`;
-    return page(c, { title: x.name || 'Account', area: 'team', error, status: error ? 400 : 200, body: h`<p><a href="/admin/accounts">Back to accounts</a></p><h1>${x.name || 'No name yet'}</h1>${x.paused_at ? h`<p class="note bad"><b>Paused since ${day(x.paused_at)}.</b> This person cannot sign in. They can still ask for help and read their answers through the private links we email.</p>` : ''}
-<div class="split"><div><dl class="facts card"><div><dt>Email</dt><dd>${x.email}</dd></div><div><dt>Phone</dt><dd>${x.phone || 'Not given'}</dd></div><div><dt>Place</dt><dd>${[x.district, x.state].filter(Boolean).join(', ') || 'Not given'}</dd></div><div><dt>Profession</dt><dd>${x.profession || 'Not given'}</dd></div><div><dt>Signed in on</dt><dd>${plural(x.sessions, 'device')}</dd></div><div><dt>Last sign-in</dt><dd>${x.seen ? when(x.seen) : 'Not lately'}</dd></div><div><dt>Second step</dt><dd>${x.second ? 'On' : 'Off'}</dd></div><div><dt>Membership</dt><dd>${m ? { active: 'Active', ended: 'Ended', 'payment due': 'Payment due' }[m.status as 'active'] : 'Not a member'}</dd></div><div><dt>Application</dt><dd>${a ? `${a.ref}: ${({ sent: 'being checked', more: 'needs more proof', approved: 'approved', rejected: 'not approved' } as any)[a.status]}` : 'None'}</dd></div></dl>
-${x.failed ? h`<p class="note bad">${plural(x.failed, 'email')} to this person failed. <a href="/admin/mail?tab=failed">See emails</a></p>` : ''}
-<h2>Roles</h2>${roles.length ? h`<ul class="lines">${roles.map(r => h`<li><span><b>${roleNames[r.role]}</b>${r.chapter ? `, ${r.chapter}` : r.subject ? `, ${subjects[r.subject]}` : ''}${r.suspended_at ? ' (suspended)' : ''}</span><span>${r.expires_at ? `Until ${day(r.expires_at)}` : 'No end date'}</span></li>`)}</ul>` : h`<p>None. This is an ordinary account.</p>`}${may(u, 'people') ? h`<p><a href="/office/people">Give or remove a role</a></p>` : ''}
-<h2>Questions</h2>${qs.length ? h`<ul class="lines">${qs.map(q => h`<li><span><a href="/admin/threads/${q.ref}">${q.ref}</a>, ${subjects[q.subject]}</span><span class="tag ${q.status}">${Qn.teamStatus[q.status]}</span></li>`)}</ul>` : h`<p>None yet.</p>`}</div>
-<div>${stop ? h`<form class="card form" method="post" action="${go}/out"><h2>Sign out everywhere</h2><p>For a lost phone or a shared computer. They can sign in again with a new code.</p><label>Reason<input name="reason" required maxlength="300"></label><button class="btn line">Sign out everywhere</button></form>
-${x.second ? h`<form class="card form" method="post" action="${go}/second"><h2>Turn off the second step</h2><p>Only when they lost their phone, and you are sure who you are talking to.</p><label>How did you check who they are?<input name="reason" required maxlength="300"></label><button class="btn line">Turn it off</button></form>` : ''}
-<form class="card form" method="post" action="${go}/${x.paused_at ? 'resume' : 'pause'}"><h2>${x.paused_at ? 'End the pause' : 'Pause this account'}</h2><p>${x.paused_at ? 'They can sign in again, and their roles come back.' : 'It signs them out and stops new sign-ins and roles. Nothing is deleted.'}</p><label>Reason<input name="reason" required maxlength="300"></label><button class="btn ${x.paused_at ? '' : 'danger'}">${x.paused_at ? 'End the pause' : 'Pause account'}</button></form>` : h`<div class="card"><h2>${x.id === u.id ? 'This is you' : 'Changes'}</h2><p>${x.id === u.id ? 'Another admin must change your account.' : 'Only an admin can sign a person out or pause an account.'}</p></div>`}
-${log.length ? h`<div class="card"><h2>What we changed</h2><ul class="lines">${log.map(l => h`<li><span><b>${l.name}</b>: ${l.action}. ${l.reason}</span><time>${when(l.created_at)}</time></li>`)}</ul></div>` : ''}</div></div>` });
-  };
-  app.get('/admin/accounts/:id', (c, _b, p) => account(c, num(p.id)));
-  const change = (name: string, words: string, sql: string) => app.post(`/admin/accounts/:id/${name}`, async (c, b, p) => {
-    const u = need(c, 'stop'), id = num(p.id), reason = str(b, 'reason', 300);
-    if (id === u.id) return account(c, id, 'Another admin must change your account.');
-    if (reason.length < 5) return account(c, id, 'Write the reason.');
-    await c.db.tx(async t => {
-      // Roles stopped by the pause carry its exact time, so roles stopped for another reason stay stopped.
-      if (name === 'resume') await t.q(`UPDATE grants SET suspended_at=NULL WHERE user_id=$1 AND ended_at IS NULL AND suspended_at=(SELECT paused_at FROM users WHERE id=$1)`, [id]);
-      if (!await t.one(sql, [id])) throw new Oops('Account not found.', 404);
-      if (name !== 'resume') await t.q(`DELETE FROM sessions WHERE user_id=$1`, [id]);
-      // Questions must not wait for someone who cannot sign in.
-      if (name === 'pause') { await t.q(`UPDATE grants SET suspended_at=now() WHERE user_id=$1 AND ended_at IS NULL AND suspended_at IS NULL`, [id]); await Qn.release(t, id, u.id, 'The expert’s account is paused') }
-      await audit(t, u.id, words, 'account ' + id, reason);
-    });
-    return back(c, '/admin/accounts/' + id, 'done');
-  });
-  change('out', 'signed out everywhere', `SELECT id FROM users WHERE id=$1 AND closed_at IS NULL`);
-  change('second', 'turned off the second step', `UPDATE users SET totp='', totp_step=0 WHERE id=$1 AND closed_at IS NULL RETURNING id`);
-  change('pause', 'paused account', `UPDATE users SET paused_at=now() WHERE id=$1 AND closed_at IS NULL AND paused_at IS NULL RETURNING id`);
-  change('resume', 'ended the pause', `UPDATE users SET paused_at=NULL WHERE id=$1 AND paused_at IS NOT NULL RETURNING id`);
 
   // ---------- Emails ----------
   const words: Record<string, string> = { failed: 'Failed', queued: 'Waiting', sending: 'Going now', sent: 'Sent', demo: 'Test inbox' };

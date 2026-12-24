@@ -31,7 +31,7 @@ Open http://localhost:4820. The first start adds sample people, guides and quest
 
 - `src/pages/` has the pages: public, ask, account, team, office (and the demo pages).
 - `src/access.ts` is the one list of who may do what. Every private page and button checks it.
-- `src/pages/admin.ts` is the control room. `src/pages/members.ts` has the member discussions, and `src/pages/more.ts` has professions and schemes.
+- `src/pages/admin.ts` is the control room, and `src/pages/people.ts` has accounts, profiles, team responses and the member list. `src/pages/members.ts` has the member discussions, and `src/pages/more.ts` has professions and schemes.
 - `src/assist.ts` hides private details, finds similar questions and picks a starting guide. It runs on this server and sends nothing to an outside AI service.
 - `src/pages/offers.ts` is where members offer time, guides and activities. The office team reads them at `/office/offers`.
 - `src/questions.ts` has the rules for a question: routing, experts, parts from other experts, review, follow-ups and late questions.
@@ -66,6 +66,7 @@ People without a team role: a **visitor** can read and ask. A **signed-in person
 - **Strong roles** (admin, support, office, finance) come only from an admin, never from oneself, and end within a year.
 - **Second sign-in step.** On the real site, control room pages also ask for a code from an authenticator app. Set it up in My account, Sign-in safety. In the demo it is optional.
 - **Settings and pauses** hold the time limits, the fee and temporary stops. They work without a restart.
+- **People** (`/admin/accounts`): open anyone to see their work and how fast they respond, their membership, what they did on the site, and their roles. Give or remove a role there. `/admin/responses` compares the whole team, and `/admin/members` lists every member and applicant. Only admins see these parts. Sign-in times are kept for 180 days.
 - **Health and costs** (`/admin/health`) shows page errors, stuck emails, late questions and the virus scanner. Admins get one email when something goes wrong. Write the monthly costs there and set a limit in Settings.
 - **Old members** (`/admin/old-members`) takes a CSV file, shows which lines are wrong, and adds the rest after an admin agrees. Nobody gets an account or email. A person who signs in with the same email confirms the membership is theirs. To renew, they must have their profession checked once.
 

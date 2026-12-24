@@ -60,6 +60,10 @@ We keep your name, email, phone, place and question so that we can answer you. T
 
 Only the verification team can open your document. We record each time it is opened, and delete it after the final decision.
 
+## When you sign in
+
+We record the time and keep it for 180 days, so that we can notice misuse. Admins can see it. If you work on the AIPC team, admins also see the work you finish and how long it takes.
+
 ## Your photo
 
 Your profile photo is optional. Only you can see it, unless you lead a team and choose to show it on our public pages.

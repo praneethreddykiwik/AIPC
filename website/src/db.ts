@@ -125,7 +125,7 @@ export async function openDb(url = config.databaseUrl, memory = false): Promise<
 }
 
 /** Every table a backup holds, in the order that lets them be put back. Sessions and sign-in codes are left out on purpose. */
-export const tables = ['users', 'chapters', 'grants', 'bundles', 'questions', 'messages', 'answers', 'events', 'audit', 'emails', 'applications', 'memberships', 'payments', 'guides', 'guide_versions', 'posts', 'complaints', 'media', 'pages', 'consents', 'backup_codes', 'files', 'marks', 'settings', 'pauses', 'openings', 'talks', 'flags', 'alerts', 'parts', 'offers', 'imports', 'old_members', 'incidents', 'costs', ...phase3Tables];
+export const tables = ['users', 'chapters', 'grants', 'bundles', 'questions', 'messages', 'answers', 'events', 'audit', 'emails', 'applications', 'memberships', 'payments', 'guides', 'guide_versions', 'posts', 'complaints', 'media', 'pages', 'consents', 'backup_codes', 'files', 'marks', 'settings', 'pauses', 'openings', 'talks', 'flags', 'alerts', 'parts', 'offers', 'imports', 'old_members', 'incidents', 'costs', 'signins', ...phase3Tables];
 
 export const schema = `
 CREATE TABLE IF NOT EXISTS users(id serial PRIMARY KEY, email text UNIQUE, name text NOT NULL DEFAULT '', phone text NOT NULL DEFAULT '', state text NOT NULL DEFAULT '', district text NOT NULL DEFAULT '', profession text NOT NULL DEFAULT '', languages text[] NOT NULL DEFAULT '{}', about text NOT NULL DEFAULT '', show_name bool NOT NULL DEFAULT false, show_district bool NOT NULL DEFAULT false, news bool NOT NULL DEFAULT false, available bool NOT NULL DEFAULT true, demo_note text NOT NULL DEFAULT '', closed_at timestamptz, created_at timestamptz NOT NULL DEFAULT now());
@@ -175,6 +175,11 @@ ALTER TABLE grants DROP CONSTRAINT IF EXISTS grants_role_check, ADD CONSTRAINT g
 ALTER TABLE chapters DROP CONSTRAINT IF EXISTS chapters_level_check, ADD CONSTRAINT chapters_level_check CHECK(level IN('mandal','district','subject','state','national')), ADD COLUMN IF NOT EXISTS mandal text NOT NULL DEFAULT '';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS totp text NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS totp_step int NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS paused_at timestamptz, ADD COLUMN IF NOT EXISTS whatsapp bool NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS report text NOT NULL DEFAULT '';
 ALTER TABLE sessions ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now(), ADD COLUMN IF NOT EXISTS strong_at timestamptz;
+-- When each person signed in. Kept for 180 days, see upkeep().
+CREATE TABLE IF NOT EXISTS signins(id serial PRIMARY KEY, user_id int NOT NULL REFERENCES users ON DELETE CASCADE, at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS signins_who ON signins(user_id, at);
+CREATE INDEX IF NOT EXISTS audit_who ON audit(actor_id, created_at);
+CREATE INDEX IF NOT EXISTS events_who ON events(actor_id, created_at);
 CREATE TABLE IF NOT EXISTS settings(key text PRIMARY KEY, value int NOT NULL, by_id int REFERENCES users, updated_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE IF NOT EXISTS pauses(id serial PRIMARY KEY, state text NOT NULL DEFAULT '', subject text NOT NULL DEFAULT '', message text NOT NULL, by_id int REFERENCES users, created_at timestamptz NOT NULL DEFAULT now(), ended_at timestamptz);
 -- One private question opened by the support team: who, why, until when, and who looked at that afterwards.

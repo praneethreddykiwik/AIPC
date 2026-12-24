@@ -11,6 +11,7 @@ export const rights = {
   threads: ['Support', 'See where every question is, and move it on', ['support', 'admin']],
   open: ['Support', 'Open one private question for an hour, with a written reason', ['support', 'admin']],
   accounts: ['Support', 'Find an account and see its roles and status', ['support', 'admin']],
+  watch: ['Control', 'See how each person responds, what they did, and every member', ['admin']],
   mail: ['Support', 'See which emails failed and send them again', ['support', 'admin']],
   complaints: ['Support', 'Read and answer complaints', ['office', 'support', 'admin']],
   verify: ['Members', 'Open proof documents and decide applications', ['verifier']],
@@ -43,4 +44,4 @@ export const may = (u: User | null, r: Right) => rights[r][2].some(x => has(u, x
 /** Roles that can reach other people's details or change the rules. Only an admin gives them, always with an end date. */
 export const strongRoles = ['admin', 'support', 'office', 'finance'];
 /** Pages that need the second sign-in step. */
-export const guarded: Right[] = ['threads', 'open', 'accounts', 'mail', 'power', 'stop', 'settings', 'openings', 'health', 'oldmembers', 'money', 'refunds'];
+export const guarded: Right[] = ['threads', 'open', 'accounts', 'watch', 'mail', 'power', 'stop', 'settings', 'openings', 'health', 'oldmembers', 'money', 'refunds'];

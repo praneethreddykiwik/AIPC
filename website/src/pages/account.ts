@@ -13,7 +13,7 @@ import { claim, waiting } from '../old-members.ts';
 import { dropPhoto, readForm, savePhoto, sendPhoto } from '../media.ts';
 
 const flags = { path: '/', httpOnly: true, sameSite: 'lax' as const, secure: config.secure };
-export async function signIn(c: C, id: number) { c.reply.setCookie('aipc_s', await startSession(c.db, id), { ...flags, maxAge: rules.sessionDays * 86400 }) }
+export async function signIn(c: C, id: number) { await c.db.q(`INSERT INTO signins(user_id) VALUES($1)`, [id]); c.reply.setCookie('aipc_s', await startSession(c.db, id), { ...flags, maxAge: rules.sessionDays * 86400 }) }
 const pending = (c: C) => { const [e, n, s] = (c.req.cookies.aipc_p ?? '').split('|'); return e && s && same(s, sign(`pending:${e}|${n}`)) ? { email: decodeURIComponent(e), next: decodeURIComponent(n) } : null };
 
 export function accountPages(app: App) {
@@ -163,7 +163,7 @@ ${work.length ? h`<div class="call calm"><div><h2>You are on the AIPC team</h2><
     if (u.grants.length) return privacy(c, u, 'You have an AIPC team role. Ask the office team to remove it first.');
     await c.db.tx(async t => {
       await t.q(`UPDATE questions SET name='Closed account', email='', phone='', status=CASE WHEN status IN('new','waiting','assigned','review') THEN 'closed' ELSE status END WHERE email=$1`, [u.email]);
-      await t.q(`DELETE FROM alerts WHERE user_id=$1`, [u.id]); await t.q(`DELETE FROM offers WHERE user_id=$1`, [u.id]); await t.q(`DELETE FROM parts WHERE user_id=$1 AND status='asked'`, [u.id]);
+      await t.q(`DELETE FROM alerts WHERE user_id=$1`, [u.id]); await t.q(`DELETE FROM signins WHERE user_id=$1`, [u.id]); await t.q(`DELETE FROM offers WHERE user_id=$1`, [u.id]); await t.q(`DELETE FROM parts WHERE user_id=$1 AND status='asked'`, [u.id]);
       // Other members' replies stay. This person's own words go.
       await t.q(`DELETE FROM talks t WHERE author_id=$1 AND NOT EXISTS(SELECT 1 FROM talks r WHERE r.parent_id=t.id)`, [u.id]); await t.q(`UPDATE talks SET title=CASE WHEN parent_id IS NULL THEN 'Deleted topic' ELSE '' END, body='The author deleted this text.', appeal='', closed_at=now() WHERE author_id=$1`, [u.id]);
       await leaveMentoring(t, u.id); await t.q(`UPDATE talks SET title='A question that was taken back',question_id=NULL WHERE author_id=$1 AND asker AND parent_id IS NULL`, [u.id]);
