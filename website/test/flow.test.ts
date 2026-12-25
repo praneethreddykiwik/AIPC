@@ -32,10 +32,11 @@ test('the history film has a picture and a story for every scene, and reads well
   assert.ok(at.every(i => i % 2 === 0), 'phones get every second picture, so each scene needs an even one');
   assert.equal((await p.get(`/static/film/f/${n - 1}.webp`)).statusCode, 200); assert.match(s, /<canvas[^>]* hidden/); assert.match(s, /class="wrap frail" hidden/, 'no dead buttons without scripts');
 });
-test('the first screen tells the story in 12 parts, in two styles, and reads well without scripts', async () => {
+test('the first screen tells the story in 15 parts, in two styles, and reads well without scripts', async () => {
   const p = new Person(), get = async (u: string) => { const b = (await p.get(u)).body; return b.slice(b.indexOf('<section class="walk'), b.indexOf('<div id="after-walk"')) };
   for (const u of ['/', '/?look=side']) {
-    const s = await get(u); assert.equal(s.includes('class="walk wside"'), u !== '/'); assert.equal(s.match(/class="wcap"/g)!.length, 12); assert.equal(s.match(/data-hold="([\d ]+)"/)![1].split(' ').length, 12);
+    const s = await get(u); assert.equal(s.includes('class="walk wside"'), u !== '/'); assert.equal(s.match(/class="wcap"/g)!.length, 15); assert.equal(s.match(/data-hold="([\d ]+)"/)![1].split(' ').length, 15);
+    for (const n of ['Sonia Gandhi', 'Rahul Gandhi', 'Priyanka Gandhi Vadra']) assert.ok(s.includes(`<h2>${n}</h2>`), n + ' has a main part');
     for (const [, src] of s.matchAll(/<img src="([^"]+)"/g)) assert.equal((await p.get(src)).statusCode, 200, src);
     assert.match(s, /class="wrail" hidden/, 'no dead buttons without scripts'); assert.match(s, /Shashi Tharoor/);
   }

@@ -1,4 +1,4 @@
-/* The story on the first screen. Scrolling walks through 12 parts, slowly past the key people and quickly in between. Scrolling up walks back.
+/* The story on the first screen. Scrolling walks through 15 parts, slowly past the key people and quickly in between. Scrolling up walks back.
    Without this file, or with less movement, the section is a title and a row of photos. */
 (()=>{const S=document.querySelector('.walk');if(!S||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
 const $=s=>S.querySelector(s),stick=$('.wstick'),intro=$('.wintro'),L=[...S.querySelectorAll('.wpart')],rail=$('.wrail'),count=$('.wcount'),bar=$('.wbar i'),[back,fwd]=rail.querySelectorAll('button'),N=L.length,side=S.classList.contains('wside');
@@ -29,7 +29,7 @@ const move=side?turn:front;
 const draw=()=>{const i=clamp(Math.round(cur),0,N);
  parts.forEach((p,k)=>{const d=k+1-cur,show=side?Math.abs(d)<3.4:d<2.9&&d>-.75;if(show!==p.on){p.on=show;p.li.style.visibility=show?'visible':'hidden';p.li.style.zIndex=N-k}if(side)p.li.style.zIndex=100-Math.round(Math.abs(d)*10);if(show)move(p,d)});
  const k=clamp(1-cur*2.4,0,1);intro.style.opacity=k.toFixed(3);intro.style.transform=`translate3d(0,${(-cur*60).toFixed(1)}px,0)`;intro.style.visibility=k?'visible':'hidden';bar.style.transform=`scaleX(${(clamp(cur,0,N)/N).toFixed(4)})`;
- if(i!==now){now=i;L.forEach((l,j)=>{l.classList.toggle('on',j===i-1);l.classList.toggle('past',j<i-1)});S.classList.toggle('dusk',i>=11);S.classList.toggle('start',!i);count.textContent=i?`${i} / ${N}`:'';back.disabled=!i;fwd.disabled=i===N}};
+ if(i!==now){now=i;L.forEach((l,j)=>{l.classList.toggle('on',j===i-1);l.classList.toggle('past',j<i-1)});S.classList.toggle('dusk',!!i&&L[i-1].classList.contains('now'));S.classList.toggle('start',!i);count.textContent=i?`${i} / ${N}`:'';back.disabled=!i;fwd.disabled=i===N}};
 const tick=t=>{raf=0;const dt=clamp(t-last,1,100);last=t;cur+=(goal-cur)*(1-Math.exp(-dt/110));if(Math.abs(goal-cur)<.0006)cur=goal;draw();if(cur!==goal)wake()};
 const wake=()=>{if(!raf)raf=requestAnimationFrame(tick)};
 const scroll=()=>{const y=scrollY-top;if(y>end*unit+ht*1.5&&cur===N)return;const g=place(clamp(y/unit,0,end));if(g!==goal||cur<0){goal=g;if(cur<0)cur=g;if(!raf)last=performance.now();wake()}};
