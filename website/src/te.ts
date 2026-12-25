@@ -8,7 +8,7 @@ export const more: Record<string, string> = {
   'Online fraud': 'ఆన్‌లైన్ మోసం',
   'About us': 'మా గురించి',
   'Who we are': 'మేము ఎవరం',
-  'Painting: people talking under a banyan tree': 'చిత్రం: మర్రిచెట్టు కింద మాట్లాడుకుంటున్న ప్రజలు',
+  'Painting: professionals talking at a meeting table': 'చిత్రం: సమావేశ బల్ల దగ్గర మాట్లాడుకుంటున్న నిపుణులు',
   'AIPC brings working professionals together, by city and by subject. It has been part of the Indian National Congress since 2017.': 'AIPC పని చేసే నిపుణులను నగరం వారీగా, విషయం వారీగా ఒకచోట చేరుస్తుంది. 2017 నుండి ఇది భారత జాతీయ కాంగ్రెస్‌లో భాగం.',
   'Our members answer people’s questions for free. You do not need to be a member, or support any party.': 'మా సభ్యులు ప్రజల ప్రశ్నలకు ఉచితంగా జవాబిస్తారు. మీరు సభ్యులు కానవసరం లేదు, ఏ పార్టీకీ మద్దతు ఇవ్వనవసరం లేదు.',
   'Know more': 'మరింత తెలుసుకోండి',

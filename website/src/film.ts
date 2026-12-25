@@ -1,4 +1,4 @@
-/* "The Congress Story": the film that plays as you scroll the home page.
+/* "The Congress Story": the film that plays as you scroll the Our story page.
    The pictures are in public/film. To put in the real film: npm run build:film -- path/to/film.mp4 */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -41,4 +41,4 @@ export const historyFilm = (t: T) => { if (film.at.length !== scenes.length) thr
 <div class="wrap fhead"><p class="kick">${t('Our story')}</p><h2 id="film-h">${t('The Congress story')}</h2></div><p class="fyear" aria-hidden="true" hidden>1885</p>
 <ol class="fscenes" tabindex="0" aria-labelledby="film-h">${scenes.map(([y, a, b], i) => h`<li><img src="/static/film/s/${film.at[i]}.webp?v=${film.v}" alt="" width="720" height="402" loading="lazy"><div class="fcap"><b>${t(y)}</b><h3>${t(a)}</h3><p>${t(b)}</p></div></li>`)}</ol>
 <div class="wrap frail" hidden><nav aria-label="${t('Choose a year')}">${scenes.map(([y, a], i) => h`<button type="button"><span>${i && scenes[i - 1][0] === y ? '•' : t(y)}</span><span class="vh">: ${t(a)}</span></button>`)}</nav><i class="fbar"></i><a class="fskip" href="#after-film">${t('Skip the film')}</a></div></div></section>
-<div class="fnote" id="after-film" tabindex="-1"><div class="wrap"><a class="btn line" href="/story">${t('Open the album')}</a><small>${t('Pictures from the reference film. AIPC must confirm the dates and rights before launch.')}</small></div></div>` };
+<div class="fnote" id="after-film" tabindex="-1"><div class="wrap"><a class="btn line" href="/leaders">${t('Leaders')}</a><small>${t('Pictures from the reference film. AIPC must confirm the dates and rights before launch.')}</small></div></div>` };

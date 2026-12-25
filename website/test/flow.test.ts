@@ -14,7 +14,7 @@ test('every public page opens, in both languages', async () => {
     await p.post('/language', { to: lang, back: '/' });
     for (const u of ['/', '/help', '/help?q=rent', '/help/starting-a-home-business-in-telangana', '/chapters', '/chapters/hyderabad', '/chapters?state=Goa', '/story', '/respect', '/leaders', '/updates', '/about', '/gallery', '/search', '/search?q=rent', '/photo/1', '/join', '/ask', '/complaints', '/privacy', '/terms', '/accessibility', '/signin', '/demo', '/demo/inbox', '/health', '/api/v1/guides?q=rent', '/api/v1/chapters']) { const r = await p.get(u); assert.equal(r.statusCode, 200, u); assert.doesNotMatch(r.body, /undefined|\[object|NaN/, u) }
   }
-  assert.match((await p.get('/')).body, /మీ ప్రశ్న పంపండి/);
+  assert.match((await p.get('/')).body, /కాంగ్రెస్ కథ వెనుక ఉన్న నిపుణులు/);
   assert.equal((await p.get('/nothing-here')).statusCode, 404);
 });
 test('every link on the home page leads to a working page', async () => {
@@ -25,12 +25,29 @@ test('every link on the home page leads to a working page', async () => {
   assert.match((await p.get('/ask?subject=tax')).body, /value="tax" selected/); assert.doesNotMatch((await p.get('/ask?subject=nonsense')).body, /nonsense/);
 });
 test('the history film has a picture and a story for every scene, and reads well without scripts', async () => {
-  const p = new Person(), b = (await p.get('/')).body, s = b.slice(b.indexOf('id="film"'), b.indexOf('id="after-film"')), at = s.match(/data-at="([\d ]+)"/)![1].split(' ').map(Number), n = +s.match(/data-frames="(\d+)"/)![1];
+  const p = new Person(), b = (await p.get('/story')).body, s = b.slice(b.indexOf('id="film"'), b.indexOf('id="after-film"')), at = s.match(/data-at="([\d ]+)"/)![1].split(' ').map(Number), n = +s.match(/data-frames="(\d+)"/)![1];
   assert.equal(at.length, scenes.length); assert.equal(s.match(/class="fcap"/g)!.length, scenes.length); assert.ok(at.every((x, i) => x < n && (!i || x > at[i - 1])), 'scenes are in order');
   assert.ok(scenes.every((x, i) => !i || x[3] > scenes[i - 1][3]), 'times are in order');
   for (let i = 0; i < n; i++) for (const d of i % 2 ? 'f' : 'fs') assert.ok(existsSync(`public/film/${d}/${i}.webp`), `${d}/${i}`);
   assert.ok(at.every(i => i % 2 === 0), 'phones get every second picture, so each scene needs an even one');
   assert.equal((await p.get(`/static/film/f/${n - 1}.webp`)).statusCode, 200); assert.match(s, /<canvas[^>]* hidden/); assert.match(s, /class="wrap frail" hidden/, 'no dead buttons without scripts');
+});
+test('the first screen tells the story in 12 parts, in two styles, and reads well without scripts', async () => {
+  const p = new Person(), get = async (u: string) => { const b = (await p.get(u)).body; return b.slice(b.indexOf('<section class="walk'), b.indexOf('<div id="after-walk"')) };
+  for (const u of ['/', '/?look=side']) {
+    const s = await get(u); assert.equal(s.includes('class="walk wside"'), u !== '/'); assert.equal(s.match(/class="wcap"/g)!.length, 12); assert.equal(s.match(/data-hold="([\d ]+)"/)![1].split(' ').length, 12);
+    for (const [, src] of s.matchAll(/<img src="([^"]+)"/g)) assert.equal((await p.get(src)).statusCode, 200, src);
+    assert.match(s, /class="wrail" hidden/, 'no dead buttons without scripts'); assert.match(s, /Shashi Tharoor/);
+  }
+  const home = (await p.get('/')).body, team = (await p.get('/leaders')).body;
+  for (const b of [home, team, (await p.get('/story')).body]) assert.equal(b.match(/<h1/g)!.length, 1);
+  assert.match(home, /How your question is answered/); assert.doesNotMatch(home, /Your chapter gets it/); assert.match(team, /class="opening"/);
+  await p.post('/language', { to: 'te', back: '/' }); assert.doesNotMatch((await get('/')).replace(/<svg[\s\S]*?<\/svg>|<[^>]+>/g, ' '), /[A-Za-z]{3}/, 'every word of the story has Telugu');
+});
+test('About us shows Congress meetings in order and ends with AIPC', async () => {
+  const p = new Person(), b = (await p.get('/')).body, s = b.slice(b.indexOf('class="flow"'), b.indexOf('</section>', b.indexOf('class="flow"'))), y = [...s.matchAll(/<figcaption><b>([^<]+)</g)].map(m => m[1]);
+  assert.deepEqual(y, [...y.slice(0, -1)].sort().concat('Today')); assert.match(s, /class="last"[\s\S]*Professionals/); assert.match(s, /class="flc" hidden/, 'no dead buttons without scripts');
+  for (const [, src] of s.matchAll(/<img src="([^"]+)"/g)) assert.equal((await p.get(src)).statusCode, 200, src);
 });
 test('pictures on updates fit their words', () => { assert.deepEqual(['Starting a small business: open session', 'Rental agreement questions', 'GST for new traders', 'Chapter news'].map(pictureFor), ['shop', 'home', 'accounts', 'office']) });
 test('a question goes from ask to solved', async () => {
