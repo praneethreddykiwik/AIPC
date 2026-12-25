@@ -45,6 +45,11 @@ test('the first screen tells the story in 15 parts, in two styles, and reads wel
   assert.match(home, /How your question is answered/); assert.doesNotMatch(home, /Your chapter gets it/); assert.match(team, /class="opening"/);
   await p.post('/language', { to: 'te', back: '/' }); assert.doesNotMatch((await get('/')).replace(/<svg[\s\S]*?<\/svg>|<[^>]+>/g, ' '), /[A-Za-z]{3}/, 'every word of the story has Telugu');
 });
+test('the logo opens the home page only, and never blocks a page without scripts', async () => {
+  const p = new Person(), home = (await p.get('/')).body, css = (await p.get('/static/site.css')).body;
+  assert.match(home, /<script src="[^"]*open\.js[^"]*" data-logo="[^"]*logo\.svg/); assert.match(home, /class="splash" aria-hidden="true"/); assert.match(css, /\.splash\{display:none\}/);
+  for (const u of ['/leaders', '/ask', '/help']) assert.doesNotMatch((await p.get(u)).body, /open\.js|class="splash"/, u);
+});
 test('About us shows Congress meetings in order and ends with AIPC', async () => {
   const p = new Person(), b = (await p.get('/')).body, s = b.slice(b.indexOf('class="flow"'), b.indexOf('</section>', b.indexOf('class="flow"'))), y = [...s.matchAll(/<figcaption><b>([^<]+)</g)].map(m => m[1]);
   assert.deepEqual(y, [...y.slice(0, -1)].sort().concat('Today')); assert.match(s, /class="last"[\s\S]*Professionals/); assert.match(s, /class="flc" hidden/, 'no dead buttons without scripts');
