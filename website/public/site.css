@@ -252,9 +252,9 @@ html:not(.js) .desk .chat{height:auto}
 :lang(te) .live .wlead blockquote{font-style:normal;font-size:clamp(1.7rem,2.9vw,3rem);line-height:1.35}
 @media(max-width:860px){.live .wlead .wpic.main,.live.wside .wlead .wpic.main{top:0;width:100%;height:calc(var(--cap,60%) + 34px);overflow:hidden;-webkit-mask:linear-gradient(#000 74%,#0000);mask:linear-gradient(#000 74%,#0000)}.live .wlead .wpic img{width:100%;height:100%;object-fit:cover;object-position:50% 0}.live .wlead .own img{-webkit-mask:none;mask:none}.live .wlead .wcap,.live.wside .wlead .wcap{width:auto;bottom:auto}.live .wlead blockquote,:lang(te) .live .wlead blockquote{font-size:clamp(1.35rem,6.4vw,2.6rem);margin:6px 0 10px}.live .wlead .wcap h2{font-size:1.25rem}}
 @media(max-height:480px) and (orientation:landscape){.live .wlead .wpic.main,.live.wside .wlead .wpic.main{width:46vw;height:100%;left:auto;right:0}.live .wlead .wcap,.live.wside .wlead .wcap{width:52vw;right:auto}.live .wlead blockquote,:lang(te) .live .wlead blockquote{font-size:1.3rem;margin:2px 0 6px}}
-/* The site's own chairman photo: shown whole, as tall as the slide, against the right edge. */
-@media(min-width:861px){.live .wlead .wpic.main:not(.own),.live.wside .wlead .wpic.main:not(.own){--w:min(56vw,(100svh - var(--bar))*.796);top:calc(100% - var(--w)/.796);height:calc(var(--w)/.796)}}
-@media(max-height:480px) and (orientation:landscape){.live .wlead .wpic.main:not(.own),.live.wside .wlead .wpic.main:not(.own){top:0;width:auto;height:100%;aspect-ratio:.796}}
+/* The site's own chairman photo: shown to the shoulders, a little shorter than the slide, against the right edge. */
+@media(min-width:861px){.live .wlead .wpic.main:not(.own),.live.wside .wlead .wpic.main:not(.own){--w:min(56vw,(100svh - var(--bar))*.95);top:calc(100% - var(--w)/1.078);height:calc(var(--w)/1.078)}}
+@media(max-height:480px) and (orientation:landscape){.live .wlead .wpic.main:not(.own),.live.wside .wlead .wpic.main:not(.own){top:0;width:auto;height:100%;aspect-ratio:1.078}}
 @media(min-width:861px){.wrail .wrap{padding-right:max(0px,calc(250px - max(24px,50vw - 620px)))}}
 @media(max-width:480px){.live .wlead .wcap .row{flex-wrap:nowrap;gap:8px}.live .wlead .wcap .row .btn.btn{padding:10px 11px;font-size:.92rem;white-space:nowrap}}@media(max-width:359px){.live .wlead .wcap .row .btn.btn{padding:9px 7px;font-size:.82rem}}
 /* nothing is left to skip on the last scene */
