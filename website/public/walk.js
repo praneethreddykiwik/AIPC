@@ -1,4 +1,4 @@
-/* The story on the first screen. Scrolling walks through 15 parts, slowly past the key people and quickly in between. Scrolling up walks back.
+/* The story on the first screen. Scrolling walks through 15 parts and then the chairman, slowly past the key people and quickly in between. Scrolling up walks back.
    Without this file, or with less movement, the section is a title and a row of photos. */
 (()=>{const S=document.querySelector('.walk');if(!S||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
 const $=s=>S.querySelector(s),stick=$('.wstick'),intro=$('.wintro'),L=[...S.querySelectorAll('.wpart')],rail=$('.wrail'),count=$('.wcount'),bar=$('.wbar i'),[back,fwd]=rail.querySelectorAll('button'),N=L.length,side=S.classList.contains('wside');
@@ -8,7 +8,7 @@ S.style.setProperty('--len',end);S.classList.add('live');rail.hidden=false;$('.w
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),ease=k=>k*k*(3-2*k);
 /* scroll distance to place in the story. During a stop the photo still drifts a little, so the page never feels stuck */
 const DRIFT=.07,place=d=>{for(let i=0;i<=N;i++){const[a,b]=stops[i];if(d<=b){if(d>=a)return i+(b>a?((d-a)/(b-a)-.5)*2*DRIFT:0)*(i>0&&i<N?1:0)-(i===N?DRIFT*(1-(d-a)/(b-a)):0);const from=i-1?i-1+DRIFT:0,to=i-DRIFT;return from+(to-from)*ease((d-stops[i-1][1])/(a-stops[i-1][1]))}}return N};
-const parts=L.map((li,i)=>({li,cap:li.querySelector('.wcap'),ghost:li.querySelector('.wghost'),pics:[...li.querySelectorAll('.wpic')].map((el,j)=>({el,j,main:!j})),flip:i%2?-1:1,on:null}));
+const parts=L.map((li,i)=>({li,lead:li.classList.contains('wlead'),cap:li.querySelector('.wcap'),ghost:li.querySelector('.wghost'),pics:[...li.querySelectorAll('.wpic')].map((el,j)=>({el,j,main:!j})),flip:i%2?-1:1,on:null}));
 let w=1,ht=1,unit=1,top=0,goal=0,cur=-1,raf=0,last=0,now=-1,small=false;
 /* small screens: each part's text stays above the buttons, however long it is, and its photo takes the room that is left */
 const RAIL=70,fit=()=>{const wide=w>ht;for(const p of parts){for(const v of ['--cap','--my','--ph'])p.li.style.removeProperty(v);p.room=0;p.li.classList.remove('tight')}if(!small)return;
@@ -25,14 +25,17 @@ const front=(p,d,e)=>{for(const{el,j,main}of p.pics){const x=main?0:(j===1?-1:1)
 const turn=(p,d,e)=>{const a=d*.57,m=Math.abs(d);for(const{el,j,main}of p.pics){if(!main){const k=clamp(1-m*2.4,0,1),x=(j===1?-1:1)*(small?.36:.31);el.style.transform=`translate(-50%,-50%) translate3d(${((x+d*.5)*w).toFixed(1)}px,${((j===1?-.1:.1)*(p.room?p.room*1.85:ht)).toFixed(1)}px,-260px) rotateY(${(-x*70).toFixed(1)}deg)`;el.style.opacity=k.toFixed(3);continue}
   el.style.transform=`translate(-50%,-50%) translate3d(${(Math.sin(a)*w*.61).toFixed(1)}px,${(-m*24+Math.sin(a)*22).toFixed(1)}px,${((Math.cos(a)-1)*780).toFixed(1)}px) rotateY(${(-a*50.4).toFixed(2)}deg) rotateZ(${(Math.sin(a)*7).toFixed(2)}deg)`;el.style.opacity=clamp(1-(m-1.8)*.55,0,1).toFixed(3)}
  p.ghost.style.transform=`translate(-50%,-50%) translate3d(${(d*w*.35).toFixed(0)}px,0,-500px)`;p.ghost.style.opacity=(1-clamp(m*1.7,0,1)).toFixed(3)};
-const move=side?turn:front;
+/* the last scene: the chairman's photo grows until it fills most of the screen */
+const grow=(p,d)=>{const q=clamp(d,0,1.4),el=p.pics[0].el;el.style.transform=`translate3d(${(q*(small?0:7)).toFixed(2)}%,${(q*16).toFixed(2)}%,0) scale(${(1-q*.5).toFixed(4)})`;el.style.opacity=clamp((1-q)*1.7,0,1).toFixed(3)};
+const move=(p,d)=>{if(p.lead)return grow(p,d);(side?turn:front)(p,d);const k=clamp(1-(cur-N+1)*1.7,0,1);if(side&&k<1)p.pics.forEach(({el})=>el.style.opacity*=k)};
 const draw=()=>{const i=clamp(Math.round(cur),0,N);
  parts.forEach((p,k)=>{const d=k+1-cur,show=side?Math.abs(d)<3.4:d<2.9&&d>-.75;if(show!==p.on){p.on=show;p.li.style.visibility=show?'visible':'hidden';p.li.style.zIndex=N-k}if(side)p.li.style.zIndex=100-Math.round(Math.abs(d)*10);if(show)move(p,d)});
  const k=clamp(1-cur*2.4,0,1);intro.style.opacity=k.toFixed(3);intro.style.transform=`translate3d(0,${(-cur*60).toFixed(1)}px,0)`;intro.style.visibility=k?'visible':'hidden';bar.style.transform=`scaleX(${(clamp(cur,0,N)/N).toFixed(4)})`;
- if(i!==now){now=i;L.forEach((l,j)=>{l.classList.toggle('on',j===i-1);l.classList.toggle('past',j<i-1)});S.classList.toggle('dusk',!!i&&L[i-1].classList.contains('now'));S.classList.toggle('start',!i);count.textContent=i?`${i} / ${N}`:'';back.disabled=!i;fwd.disabled=i===N}};
+ if(i!==now){now=i;L.forEach((l,j)=>{l.classList.toggle('on',j===i-1);l.classList.toggle('past',j<i-1)});S.classList.toggle('dusk',!!i&&L[i-1].classList.contains('now'));S.classList.toggle('start',!i);S.classList.toggle('end',i===N);count.textContent=i?`${i} / ${N}`:'';back.disabled=!i;fwd.disabled=i===N}};
+const here=()=>document.documentElement.classList.toggle('instory',scrollY-top<end*unit+ht*.3);
 const tick=t=>{raf=0;const dt=clamp(t-last,1,100);last=t;cur+=(goal-cur)*(1-Math.exp(-dt/110));if(Math.abs(goal-cur)<.0006)cur=goal;draw();if(cur!==goal)wake()};
 const wake=()=>{if(!raf)raf=requestAnimationFrame(tick)};
-const scroll=()=>{const y=scrollY-top;if(y>end*unit+ht*1.5&&cur===N)return;const g=place(clamp(y/unit,0,end));if(g!==goal||cur<0){goal=g;if(cur<0)cur=g;if(!raf)last=performance.now();wake()}};
+const scroll=()=>{here();const y=scrollY-top;if(y>end*unit+ht*1.5&&cur===N)return;const g=place(clamp(y/unit,0,end));if(g!==goal||cur<0){goal=g;if(cur<0)cur=g;if(!raf)last=performance.now();wake()}};
 const size=()=>{const r=stick.getBoundingClientRect();w=stick.clientWidth;ht=stick.clientHeight;small=w<861||matchMedia('(max-height:480px) and (orientation:landscape)').matches;fit();top=S.getBoundingClientRect().top+scrollY-(parseFloat(getComputedStyle(stick).top)||0);unit=(S.offsetHeight-ht)/end;scroll();last=performance.now();wake()};
 const go=i=>{i=clamp(i,0,N);scrollTo({top:top+(i?at[i]:0)*unit+(i?1:-top),behavior:Math.abs(i-cur)<1.6?'smooth':'auto'})};
 back.onclick=()=>go(now-1);fwd.onclick=()=>go(now+1);

@@ -35,6 +35,9 @@ export const config = {
   clamav: (process.env.CLAMAV || '').trim(),
   /** A second way to send alerts, for when email is broken. Gets a short text without private details. */
   alertUrl: (process.env.ALERT_URL || '').trim(),
+  /** Groq, an outside AI service, answers in the support chat. Without a key the chat asks its questions and sends a ticket. */
+  groqKey: (process.env.GROQ_API_KEY || '').trim(),
+  groqModel: (process.env.GROQ_MODEL || '').trim() || 'openai/gpt-oss-120b',
   /** How many trusted servers, such as a load balancer, stand in front of the site. */
   trustProxy: Number(process.env.TRUST_PROXY) || 0,
   /** Render sits behind Cloudflare, which writes each visitor's own address in this header. Elsewhere a visitor could fake it. */
@@ -45,6 +48,8 @@ export const config = {
 /** Rules the team may change later. Kept together so nobody hunts through the code. */
 export const rules = {
   followUpsFree: 1,
+  /** Questions a person who is not a member can send in 30 days. 0 means no limit. AIPC still has to confirm the number. */
+  questionsFree: 2,
   hoursToAssign: 24,
   hoursToAnswer: 48,
   codeMinutes: 10,

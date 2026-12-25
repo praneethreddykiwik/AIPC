@@ -1,14 +1,18 @@
 /** Tables for role invitations and the phase 3 features. Added to the main schema in db.ts. */
-export const phase3Tables = ['role_asks', 'signups', 'mentors', 'pairs', 'pair_notes', 'lessons', 'learned', 'policies', 'evidence', 'providers', 'companies', 'refunds'];
+export const phase3Tables = ['role_asks', 'signups', 'mentors', 'pairs', 'pair_notes', 'lessons', 'learned', 'policies', 'evidence', 'providers', 'companies', 'refunds', 'tickets'];
 export const phase3Schema = `
 -- An invitation comes from the team. A request comes from the person. Neither gives any right until the other side agrees.
 CREATE TABLE IF NOT EXISTS role_asks(id serial PRIMARY KEY, kind text NOT NULL CHECK(kind IN('invite','request')), email text NOT NULL, role text NOT NULL, chapter_id int REFERENCES chapters, subject text NOT NULL DEFAULT '', credential text NOT NULL DEFAULT '', role_ends timestamptz, why text NOT NULL, status text NOT NULL DEFAULT 'open' CHECK(status IN('open','accepted','refused','cancelled')), note text NOT NULL DEFAULT '', by_id int REFERENCES users, decided_by int REFERENCES users, created_at timestamptz NOT NULL DEFAULT now(), ends_at timestamptz NOT NULL, decided_at timestamptz);
 CREATE INDEX IF NOT EXISTS role_asks_email ON role_asks(email) WHERE status='open';
 -- A private question its owner chose to show to members, without their name. Their replies carry the mark too.
 ALTER TABLE talks ADD COLUMN IF NOT EXISTS question_id int REFERENCES questions ON DELETE SET NULL, ADD COLUMN IF NOT EXISTS asker bool NOT NULL DEFAULT false;
+-- Someone without an account can show a question too, so a topic may have no author.
+ALTER TABLE talks ALTER COLUMN author_id DROP NOT NULL;
+CREATE TABLE IF NOT EXISTS tickets(id serial PRIMARY KEY, ref text UNIQUE NOT NULL, kind text NOT NULL, topic text NOT NULL DEFAULT '', name text NOT NULL, email text NOT NULL, phone text NOT NULL DEFAULT '', body text NOT NULL, status text NOT NULL DEFAULT 'open' CHECK(status IN('open','closed')), reply text NOT NULL DEFAULT '', handled_by int REFERENCES users, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS tickets_open ON tickets(status, id);
 CREATE UNIQUE INDEX IF NOT EXISTS one_talk_per_question ON talks(question_id) WHERE question_id IS NOT NULL;
 -- Events people can sign up for. places 0 means no limit.
-ALTER TABLE posts ADD COLUMN IF NOT EXISTS signup bool NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS places int NOT NULL DEFAULT 0;
+ALTER TABLE posts ADD COLUMN IF NOT EXISTS signup bool NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS places int NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS photo text NOT NULL DEFAULT '';
 CREATE TABLE IF NOT EXISTS signups(id serial PRIMARY KEY, post_id int NOT NULL REFERENCES posts ON DELETE CASCADE, user_id int NOT NULL REFERENCES users ON DELETE CASCADE, status text NOT NULL DEFAULT 'going' CHECK(status IN('going','waiting','cancelled')), needs text NOT NULL DEFAULT '', came bool, told_at timestamptz, created_at timestamptz NOT NULL DEFAULT now(), UNIQUE(post_id, user_id));
 CREATE INDEX IF NOT EXISTS signups_user ON signups(user_id);
 CREATE TABLE IF NOT EXISTS mentors(user_id int PRIMARY KEY REFERENCES users ON DELETE CASCADE, subject text NOT NULL, about text NOT NULL, places int NOT NULL DEFAULT 1, status text NOT NULL DEFAULT 'sent' CHECK(status IN('sent','approved','refused','paused')), note text NOT NULL DEFAULT '', by_id int REFERENCES users, created_at timestamptz NOT NULL DEFAULT now());

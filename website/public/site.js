@@ -11,3 +11,9 @@ const live=document.querySelector('[data-live]');
 if(live)setInterval(async()=>{if(document.hidden||[...live.querySelectorAll('textarea')].some(t=>t.value))return;try{const r=await fetch(live.dataset.live);if(r.ok&&(await r.json()).status!==live.dataset.status)location.replace(location.pathname)}catch{}},12000);
 // On a narrow screen the side menu is a row that scrolls, so bring the current page into view.
 {const s=document.querySelector('.side'),a=s?.querySelector('[aria-current]');if(a&&s.scrollWidth>s.clientWidth+2)s.scrollLeft+=a.getBoundingClientRect().left-s.getBoundingClientRect().left-(s.clientWidth-a.offsetWidth)/2}
+
+/* chats open at the newest message */
+document.querySelectorAll('.room .log').forEach(l=>{l.scrollTop=l.scrollHeight});
+
+/* on a touch screen nothing hovers, so the focus area boxes turn as they pass the middle of the screen */
+if(matchMedia('(hover:none) and (prefers-reduced-motion:no-preference)').matches){const o=new IntersectionObserver(l=>l.forEach(e=>e.target.classList.toggle('turn',e.isIntersecting)),{rootMargin:'-42% 0px -42% 0px'});document.querySelectorAll('.inds li').forEach(e=>o.observe(e))}

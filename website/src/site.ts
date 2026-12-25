@@ -8,7 +8,7 @@ export const sitePages: Record<string, { name: string; url: string; title: strin
 
 ## What we promise
 
-- Help never depends on your politics, a membership or a donation.
+- The answers you get never depend on your politics or a donation.
 - Your question stays private. We never use it for campaigning.
 - If we cannot help, we say so and point you to official services.
 
@@ -17,9 +17,9 @@ export const sitePages: Record<string, { name: string; url: string; title: strin
 AIPC is part of the Indian National Congress. It is not a government service.
 
 Joining AIPC does not make you a member of the Congress party. The two are separate.` },
-  chairman: { name: 'Chairman’s message', url: '/leaders', title: 'Madhu Goud Yaskhi', lead: 'Chairman, All India Professionals’ Congress', body: '[The chairman’s message goes here. AIPC will supply and approve the text and photo.]' },
+  chairman: { name: 'Chairman’s message', url: '/leaders', title: 'Madhu Goud Yaskhi', lead: 'Chairman, All India Professionals’ Congress', body: 'Respected Shri Kharge Ji, Shri Rahul Gandhi Ji, dignitaries and my fellow professionals. I thank Kharge Ji for appointing me and Rahul Ji for his trust. I see this as a responsibility, not a position.\n\nProfessionals built this Congress in 1885, and today we must help rebuild our institutions. The right to vote must be protected, and no honest citizen left out. Disagreement is never anti-national, and truth must always defeat falsehood.\n\nWe will turn AIPC from a network into a movement: going beyond big cities, setting clear goals, building strong pillars, creating a friendly culture, and measuring our progress. To our young people: we will support you, then make way.\n\nIf not now, then never. If not you, then who? Jai Hind. Jai Congress.' },
   social: { name: 'Social media links', url: '/gallery', title: 'Follow us', lead: 'Our official pages on other websites.', body: '[AIPC will add its official social media links here.]' },
-  contact: { name: 'Help and contact', url: '/contact', title: 'Help and contact', lead: 'Quick answers about this website, and how to reach us.', body: `## Do I need an account to ask?
+  contact: { name: 'Contact us', url: '/contact', title: 'Contact us', lead: 'Quick answers about this website, and how to reach us.', body: `## Do I need an account to ask?
 
 No. Send your question with your email address and phone number. We email you a private link to follow it.
 
@@ -45,10 +45,12 @@ Check your spam folder, then ask for a new code after a minute. If you saved bac
 
 ## Contact us
 
-[AIPC will add its office address, phone number and email here.]` },
+Our phone number, email and address are at the top of this page.` },
   privacy: { name: 'Privacy', url: '/privacy', title: 'Your privacy', lead: 'What we keep, who sees it and what you can do.', body: `## When you ask a question
 
 We keep your name, email, phone, place and question so that we can answer you. The person who answers does not see your name or contact details.
+
+Verified members of our community can also read your question, unless you choose to keep it private. We remove your name and contact details first. You can take the question back at any time.
 
 ## What we never do
 
@@ -59,6 +61,12 @@ We keep your name, email, phone, place and question so that we can answer you. T
 ## When you apply to be a member
 
 Only the verification team can open your document. We record each time it is opened, and delete it after the final decision.
+
+## When you use the support chat
+
+If automatic replies are on, an outside AI service writes them. We send it your messages, but not your name or account. We try to remove phone numbers and email addresses first. Please do not write private details. The conversation stays in your browser until you close the tab.
+
+If you send a ticket, our support team keeps your name, contact details and message.
 
 ## When you sign in
 

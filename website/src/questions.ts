@@ -4,7 +4,7 @@ import { sendEmail } from './email.ts';
 import { has, headOf, questionKey, type User } from './auth.ts';
 import { may } from './access.ts';
 import { pausedFor } from './settings.ts';
-import { draftMark } from './assist.ts';
+import { draftMark, redact } from './assist.ts';
 
 /** A problem the person can fix. Shown to them as written. */
 export class Oops extends Error { code: number; constructor(m: string, code = 400) { super(m); this.code = code } }
@@ -12,7 +12,7 @@ const gone = () => new Oops('Someone has already moved this question on. Open it
 
 export const statusText: Record<string, string> = { new: 'Received', assigned: 'With an expert', waiting: 'We need a reply from you', review: 'Being checked', answered: 'Answer ready', solved: 'Solved', closed: 'Closed' };
 export const teamStatus: Record<string, string> = { new: 'New', assigned: 'With an expert', waiting: 'Waiting for the visitor', review: 'Waiting for review', answered: 'Answered', solved: 'Solved', closed: 'Closed' };
-const openLink = (ref: string) => '/q/' + questionKey(ref);
+export const openLink = (ref: string) => '/q/' + questionKey(ref);
 
 const danger = /\b(suicid\w*|kill (me|myself|him|her|us)|(he|she|they|husband|wife|someone) (is|are) (beating|hitting|attacking)|(hit|hits|hitting|beat|beats|beating|attacked|attacks|attacking|choked|choking|abuses|abusing|raped) (me|us|my (mother|sister|child|children|son|daughter|wife|kids?))|afraid for my life|(want|going|threatening) to kill|end my life|going to die|bleeding|rape\w*|kidnap\w*|acid attack|threat\w* to kill|domestic violence|on fire|unconscious|can(no|')?t breathe)\b|ఆత్మహత్య|చంపుతా|अत्महत्या|आत्महत्या/i;
 export const soundsUrgent = (t: string) => danger.test(t);
@@ -32,11 +32,12 @@ async function route(t: Q, state: string, district: string, subject: string, man
   const r = await t.one(`SELECT c.* FROM chapters c WHERE c.open AND EXISTS(SELECT 1 FROM live_grants g WHERE g.role='head' AND g.chapter_id=c.id AND g.ended_at IS NULL)
     AND ((level='mandal' AND $4<>'' AND state=$1 AND lower(district)=lower($2) AND lower(mandal)=lower($4)) OR (level='district' AND state=$1 AND lower(district)=lower($2)) OR (level='subject' AND state=$1 AND subject=$3) OR (level='state' AND state=$1) OR level='national')
     ORDER BY array_position(ARRAY['mandal','district','subject','state','national'],level) LIMIT 1`, [state, district, subject, mandal]);
-  if (!r) throw new Oops('No team can take questions right now. Please use the official services on the Get help page.', 503);
+  if (!r) throw new Oops('No team can take questions right now. Please use the guides under Read a guide.', 503);
   return r;
 }
 
-export type Ask = { name: string; email: string; phone: string; body: string; subject: string; state: string; district: string; language: string; reuse: boolean; mandal?: string };
+export type Ask = { name: string; email: string; phone: string; body: string; subject: string; state: string; district: string; language: string; reuse: boolean; mandal?: string; /** Show it to members, without private details. */ share?: boolean; userId?: number };
+export const shareWording = 'Members can read my question and reply. They do not see my name or contact details.';
 export async function ask(db: Db, a: Ask) {
   return db.tx(async t => {
     const stop = await pausedFor(t, a.state, a.subject);
@@ -49,8 +50,14 @@ export async function ask(db: Db, a: Ask) {
     await t.q(`INSERT INTO messages(question_id,side,kind,body) VALUES($1,'visitor','question',$2)`, [q.id, a.body]);
     await agree(t, a.email, 'Answering my question', 'I agree that AIPC may use these details to answer my question.', ref);
     if (a.reuse) await agree(t, a.email, 'Helping others', 'Optional: my answer may help others after my personal details are removed.', ref);
+    // The community may talk about it while the expert works. An urgent question never goes there.
+    if (a.share && !q.urgent) {
+      const known = [a.name], short = redact(title, known);
+      await t.q(`INSERT INTO talks(title,subject,author_id,body,question_id,asker) VALUES($1,$2,$3,$4,$5,true)`, [short, a.subject, a.userId ?? null, redact(a.body, known), q.id]);
+      await agree(t, a.email, 'Shown to members', shareWording, ref);
+    }
     await log(t, q.id, null, 'received', `Sent to the ${c.name} team`, true);
-    await sendEmail(t, a.email, `We received your question (${ref})`, `Hello ${a.name},\n\nThank you for asking AIPC. Your reference is ${ref}.\n\nThe ${c.name} team will pass your question to the right professional. A second person checks every answer before we send it. We will email you when it is ready.\n\nIf you are in danger, call 112 now. Do not wait for our reply.`, openLink(ref), 'See your question');
+    await sendEmail(t, a.email, `We received your question (${ref})`, `Hello ${a.name},\n\nThank you for asking AIPC. Your reference is ${ref}.\n\nThe ${c.name} team will pass your question to the right professional. Another professional reviews every answer before we send it. We will email you when it is ready.\n\nIf you are in danger, call 112 now. Do not wait for our reply.`, openLink(ref), 'See your question');
     await tellHeads(t, c.id, `New question ${ref}${q.urgent ? ' (may be urgent)' : ''}`, `A new question is waiting for the ${c.name} team.`, ref);
     return q;
   });

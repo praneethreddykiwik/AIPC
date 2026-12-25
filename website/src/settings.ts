@@ -8,6 +8,7 @@ export const editable = {
   mostOpen: ['Most open questions for one expert', 1, 100],
   sessionDays: ['Days before a person must sign in again', 1, 60],
   fee: ['Membership fee for two years, in rupees', 8, 100_000],
+  questionsFree: ['Questions a non-member can send in 30 days. 0 means no limit', 0, 100],
   budget: ['Monthly limit for running costs, in rupees. 0 means no limit', 0, 10_000_000],
 } as const satisfies Record<string, readonly [string, number, number]>;
 export type Setting = keyof typeof editable;

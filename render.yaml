@@ -27,3 +27,6 @@ services:
       # The whole text of website/certs/prod-ca-2021.crt
       - key: DATABASE_CA
         sync: false
+      # Automatic replies in the support chat. A key from console.groq.com/keys. The chat also works without it.
+      - key: GROQ_API_KEY
+        sync: false

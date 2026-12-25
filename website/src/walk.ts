@@ -1,7 +1,8 @@
-/* The first screen: the Congress story told through the work its people did, in 15 scrolls.
+/* The first screen: the Congress story told through the work its people did, in 15 scrolls, and then the chairman.
    Photos are in public/walk. public/walk.js moves them. Without scripts, or with less movement, this is a title and a row of photos with their stories. */
 import { h } from './html.ts';
 import { config } from './config.ts';
+import type { Row } from './db.ts';
 import { seal } from './web.ts';
 import type { T } from './i18n.ts';
 
@@ -23,13 +24,19 @@ export const parts: Part[] = [
   { year: '2017', job: 'Every profession', name: 'All India Professionals’ Congress begins', text: 'Shashi Tharoor, a writer who served at the United Nations, is the founder chairman. Working people get a place of their own in the Congress.', hold: 90, photos: [['tharoor', 478, 474, 'Shashi Tharoor, founder chairman'], ['', 1, 1, '']] },
   { year: '2024', job: 'Leader of the Opposition', name: 'Rahul Gandhi', text: 'He walked about 4,000 km across India, from Kanyakumari to Kashmir. In 2024 he became Leader of the Opposition in the Lok Sabha.', hold: 60, photos: [['rahul', 640, 693, 'Rahul Gandhi'], ['rahul2', 640, 719, 'Walking in the rain']] },
   { year: '2024', job: 'Member of Parliament for Wayanad', name: 'Priyanka Gandhi Vadra', text: 'In November 2024 the people of Wayanad in Kerala elected her to the Lok Sabha. It was the first election she had fought.', hold: 60, photos: [['priyanka', 640, 582, 'Priyanka Gandhi Vadra']] },
-  { year: 'Today', job: 'You', name: 'The next part is yours', text: 'Madhu Goud Yaskhi leads the All India Professionals’ Congress today. Bring your question, or bring your skill.', hold: 40, photos: [['art/chairman', 680, 726, 'Madhu Goud Yaskhi, Chairman'], ['kharge', 576, 748, 'Mallikarjun Kharge, Congress President']] },
+  { year: 'Today', job: 'You', name: 'The next part is yours', text: 'Mallikarjun Kharge leads the Congress today. Bring your question, or bring your skill.', hold: 40, photos: [['kharge', 576, 748, 'Mallikarjun Kharge, Congress President']] },
 ];
 
 /** side: the photos turn past from right to left, as in the design page. Otherwise they come towards the reader. */
-export const walk = (t: T, side = false) => h`<section class="walk${side ? ' wside' : ''}" id="walk" aria-labelledby="walk-h" data-hold="${parts.map(p => p.hold).join(' ')}"><div class="wstick">
+/** The last scene: the chairman, large. The words are his own, from his message on AIPC's official site. The photo is by Batthini Vinay Kumar Goud, Wikimedia Commons, CC0. */
+const quote = 'If not now, then never. If not you, then who?', chairName = 'Madhu Goud Yaskhi', leadHold = 64;
+const lead = (t: T, ch: Row) => h`<li class="wpart now wlead"><div class="wpics"><b class="wghost" aria-hidden="true"></b><div class="wpic main${ch.photo ? ' own' : ''}" style="--r:.937">${ch.photo ? h`<img src="/chairman/photo?v=${ch.id}" alt="${t(ch.title)}" width="640" height="800" loading="lazy" decoding="async">` : h`<img src="/static/art/yaskhi-1700.webp" srcset="/static/art/yaskhi-900.webp 900w, /static/art/yaskhi-1700.webp 1700w, /static/art/yaskhi-2800.webp 2800w" sizes="(max-width:860px) 100vw, 64vw" alt="${t(ch.title)}" width="1700" height="1815" loading="lazy" decoding="async">`}</div></div>
+<div class="wcap"><p class="wjob">${t('Our chairman')}</p>${ch.title === chairName ? h`<blockquote>${t(quote)}</blockquote>` : ''}<h2>${t(ch.title)}</h2><p>${t(ch.lead)}</p><p class="row"><a class="btn gold" href="#chairman">${t('Read his message')}</a><a class="btn clear" href="/join">${t('Become a member')}</a></p></div></li>`;
+
+export const walk = (t: T, side: boolean, ch: Row) => h`<section class="walk${side ? ' wside' : ''}" id="walk" aria-labelledby="walk-h" data-hold="${[...parts.map(p => p.hold), leadHold].join(' ')}"><div class="wstick">
 <div class="wintro"><div class="wrap"><p class="kick">${t('All India Professionals’ Congress')}</p><h1 id="walk-h">${t('The professionals behind the Congress story')}</h1><p>${t('Lawyers, writers, economists and a pilot. Walk through the years, from 1885 to today.')}</p><p class="row"><a class="btn" href="/ask">${t('Ask a question')}</a><a class="btn line" href="/join">${t('Become a member')}</a></p></div></div>
 <ol class="wparts" tabindex="0" aria-labelledby="walk-h">${parts.map((p, i) => h`<li class="wpart${i > 10 ? ' now' : ''}"><div class="wpics"><b class="wghost" aria-hidden="true">${t(p.year)}</b>${p.photos.map(([f, w, x, cap], j) => f ? h`<figure class="wpic${j ? '' : ' main'}" style="--r:${(w / x).toFixed(3)}"><img src="/static/${f.includes('/') ? f : 'walk/' + f}.webp" alt="" width="${w}" height="${x}"${i > 1 ? h` loading="lazy"` : ''} decoding="async"><figcaption>${t(cap)}</figcaption></figure>` : h`<div class="wpic${j ? '' : ' main'} wseal" style="--r:1">${seal()}</div>`)}</div>
-<div class="wcap"><b class="wyear">${t(p.year)}</b><p class="wjob">${t(p.job)}</p><h2>${t(p.name)}</h2><p>${t(p.text)}</p>${i === parts.length - 1 ? h`<p class="row"><a class="btn gold" href="/ask">${t('Ask a question')}</a><a class="btn clear" href="/join">${t('Become a member')}</a></p>` : ''}</div></li>`)}</ol>
+<div class="wcap"><b class="wyear">${t(p.year)}</b><p class="wjob">${t(p.job)}</p><h2>${t(p.name)}</h2><p>${t(p.text)}</p>${i === parts.length - 1 ? h`<p class="row"><a class="btn gold" href="/ask">${t('Ask a question')}</a><a class="btn clear" href="/join">${t('Become a member')}</a></p>` : ''}</div></li>`)}${lead(t, ch)}</ol>
 <div class="wrail" hidden><div class="wrap"><span class="wcount" aria-hidden="true"></span><i class="wbar"><i></i></i><button type="button" data-go="-1" aria-label="${t('Back')}">←</button><button type="button" data-go="1" aria-label="${t('Next')}">→</button><a class="wskip" href="#after-walk">${t('Skip the story')}</a></div></div></div></section>
-<div id="after-walk" tabindex="-1"></div>${config.demo ? h`<p class="wtry wrap">${t('Demo only: compare the two styles.')} <a href="/"${side ? '' : h` aria-current="true"`}>${t('Photos come towards you')}</a> <a href="/?look=side"${side ? h` aria-current="true"` : ''}>${t('Photos turn from the side')}</a></p>` : ''}`;
+<div id="after-walk" tabindex="-1"></div>`;
+/** Shown under the chairman, on the demo only. */

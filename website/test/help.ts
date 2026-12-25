@@ -5,10 +5,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 /** Each test file gets its own empty site and database, so the files can run at the same time. */
-process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'aipc-test-')); process.env.DEMO = 'on'; process.env.DATABASE_URL = '';
+process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'aipc-test-')); process.env.DEMO = 'on'; process.env.DATABASE_URL = ''; process.env.GROQ_API_KEY = '';
 export const { openDb, connection } = await import('../src/db.ts'), { seed } = await import('../src/seed.ts'), { build } = await import('../src/app.ts'), { escalate, upkeep } = await import('../src/questions.ts');
 export const sharp = (await import('sharp')).default;
 export let db: any, app: any;
+// Most tests send many questions as one person. The limit for non-members has its own test in support.test.ts.
+(await import('../src/config.ts')).rules.questionsFree = 0;
 before(async () => { db = await openDb(process.env.TEST_DATABASE_URL || '', true); await seed(db); app = await build(db, { limit: false }) });
 after(async () => { await app.close(); await db.close(); rmSync(process.env.DATA_DIR!, { recursive: true, force: true }) });
 

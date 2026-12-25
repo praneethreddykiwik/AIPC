@@ -27,7 +27,7 @@ export function adminPages(app: App) {
     const u = need(c, 'threads'), all = may(u, 'settings');
     const [n, days, feed, holds] = await Promise.all([
       c.db.one(`SELECT (SELECT count(*)::int FROM questions WHERE ${open}) open, (SELECT count(*)::int FROM questions WHERE ${overdue}) late, (SELECT count(*)::int FROM questions WHERE help_at IS NOT NULL) help, (SELECT count(*)::int FROM questions WHERE urgent AND ${open}) urgent,
-        (SELECT count(*)::int FROM questions WHERE status='new') fresh, (SELECT count(*)::int FROM questions WHERE status='review') review, (SELECT count(*)::int FROM complaints WHERE status='open') complaints, (SELECT count(*)::int FROM applications WHERE status='sent') applied,
+        (SELECT count(*)::int FROM questions WHERE status='new') fresh, (SELECT count(*)::int FROM questions WHERE status='review') review, (SELECT count(*)::int FROM complaints WHERE status='open') complaints, (SELECT count(*)::int FROM tickets WHERE status='open') tickets, (SELECT count(*)::int FROM applications WHERE status='sent') applied,
         (SELECT count(*)::int FROM emails WHERE status='failed' AND created_at>now()-interval '7 days') failed, (SELECT count(*)::int FROM guides WHERE waiting IS NOT NULL AND waiting_note='') guides, (SELECT count(*)::int FROM offers WHERE status='sent') offers, (SELECT count(DISTINCT f.talk_id)::int FROM flags f WHERE closed_at IS NULL) flags, (SELECT count(*)::int FROM talks WHERE appealed_at IS NOT NULL AND appeal_by IS NULL) appeals,
         (SELECT count(*)::int FROM openings WHERE checked_at IS NULL) openings, (SELECT count(DISTINCT user_id)::int FROM sessions WHERE created_at>now()-interval '1 day') people, (SELECT count(*)::int FROM users WHERE closed_at IS NULL) accounts, (SELECT count(*)::int FROM memberships WHERE ends_at>now()) members`),
       c.db.q(`SELECT d::date d, (SELECT count(*)::int FROM questions WHERE (created_at AT TIME ZONE 'Asia/Kolkata')::date=d::date) came, (SELECT count(DISTINCT question_id)::int FROM messages WHERE kind='answer' AND (created_at AT TIME ZONE 'Asia/Kolkata')::date=d::date) gone FROM generate_series((now() AT TIME ZONE 'Asia/Kolkata')::date-13, (now() AT TIME ZONE 'Asia/Kolkata')::date, interval '1 day') d ORDER BY 1`),
@@ -35,7 +35,7 @@ export function adminPages(app: App) {
     ]);
     const x = n!, act: [number, string, string, string, boolean][] = [
       [x.help, 'asked for support', '/admin/threads?show=help', 'People waiting for a reply from the support team', true], [x.late, 'late', '/admin/threads?show=late', 'Past the time limit', true], [x.urgent, 'may be urgent', '/admin/threads?show=urgent', 'Words in the question suggest danger', true],
-      [x.complaints, 'complaints', '/office/complaints', 'Waiting for a reply', may(u, 'complaints')], [x.applied, 'applications', '/admin/work#desk', 'Waiting for the verification team', true], [x.guides + x.offers, 'guides and offers', x.guides || !x.offers ? '/office/content' : '/office/offers', 'Guides to approve, and offers from members', may(u, 'content')],
+      [x.complaints, 'complaints', '/office/complaints', 'Waiting for a reply', may(u, 'complaints')], [x.tickets, 'support tickets', '/office/tickets', 'Problems with the website', may(u, 'tickets')], [x.applied, 'applications', '/admin/work#desk', 'Waiting for the verification team', true], [x.guides + x.offers, 'guides and offers', x.guides || !x.offers ? '/office/content' : '/office/offers', 'Guides to approve, and offers from members', may(u, 'content')],
       [x.flags + x.appeals, 'posts to check', '/office/talks', 'Reported by members, or appealed', may(u, 'moderate')], [x.failed, 'emails failed', '/admin/mail?tab=failed', 'In the last 7 days', true], [x.openings, 'openings to check', '/admin/openings', 'Private questions someone opened', may(u, 'openings')],
     ];
     const now = act.filter(a => a[4]), top = Math.max(1, ...days.flatMap(d => [d.came, d.gone]));
@@ -176,10 +176,10 @@ ${log.length ? h`<h2>Recent changes</h2><ul class="lines">${log.map(l => h`<li><
     const u = need(c, 'settings'), reason = str(b, 'reason', 300), next: [Setting, number][] = [];
     if (!reason) return settings(c, 'Write the reason.');
     for (const [k, [l, lo, hi]] of Object.entries(editable) as [Setting, readonly [string, number, number]][]) {
-      if (k === 'budget' && b[k] === undefined) continue;
+      const zero = k === 'budget' || k === 'questionsFree'; if (zero && b[k] === undefined) continue;
       const v = num(b[k]);
       if (v < lo || v > hi || (k === 'fee' && v % 8)) return settings(c, `${l}: use a whole number from ${lo} to ${hi.toLocaleString('en-IN')}${k === 'fee' ? ' that divides by 8' : ''}.`);
-      if (k === 'budget' && !/^\d+$/.test(String(b[k] ?? ''))) return settings(c, `${l}: use a whole number.`);
+      if (zero && !/^\d+$/.test(String(b[k] ?? ''))) return settings(c, `${l}: use a whole number.`);
       if (v !== (rules as any)[k]) next.push([k, v]);
     }
     await c.db.tx(async t => { for (const [k, v] of next) { await t.q(`INSERT INTO settings(key,value,by_id) VALUES($1,$2,$3) ON CONFLICT(key) DO UPDATE SET value=excluded.value,by_id=excluded.by_id,updated_at=now()`, [k, v, u.id]); await audit(t, u.id, 'changed setting', `${editable[k][0]}: ${k === 'fee' ? rupees((rules as any)[k]) : (rules as any)[k]} to ${k === 'fee' ? rupees(v) : v}`, reason) } });

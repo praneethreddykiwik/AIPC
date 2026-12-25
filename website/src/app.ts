@@ -27,12 +27,13 @@ import { rolePages } from './pages/roles.ts';
 import { growPages } from './pages/grow.ts';
 import { civicPages } from './pages/civic.ts';
 import { networkPages } from './pages/network.ts';
+import { supportPages } from './pages/support.ts';
 import { carePages } from './pages/care.ts';
 import { slip } from './watch.ts';
 import { morePages } from './pages/more.ts';
 
 /** Simple limits for one server. Use a shared store if the site runs on several. */
-const limits: [RegExp, number, number][] = [[/^\/signin$/, 8, 15], [/^\/signin\/code$/, 20, 15], [/^\/signin\/backup$/, 10, 15], [/^\/ask$/, 10, 60], [/^\/complaints$/, 5, 60], [/^\/account\/verification$/, 10, 60], [/^\/account\/photo$/, 20, 60], [/^\/account\/safety/, 10, 15], [/^\/questions\/[^/]+\/support$/, 10, 60], [/^\/questions\/[^/]+\/members$/, 20, 60], [/^\/(members|mentors|policy|events)(\/|$)/, 40, 60], [/^\/account\/(roles|company)/, 20, 60]];
+const limits: [RegExp, number, number][] = [[/^\/signin$/, 8, 15], [/^\/signin\/code$/, 20, 15], [/^\/signin\/backup$/, 10, 15], [/^\/ask$/, 10, 60], [/^\/complaints$/, 5, 60], [/^\/support$/, 8, 60], [/^\/api\/help$/, 30, 60], [/^\/account\/verification$/, 10, 60], [/^\/account\/photo$/, 20, 60], [/^\/account\/safety/, 10, 15], [/^\/questions\/[^/]+\/support$/, 10, 60], [/^\/questions\/[^/]+\/members$/, 20, 60], [/^\/(members|mentors|policy|events)(\/|$)/, 40, 60], [/^\/account\/(roles|company)/, 20, 60]];
 
 export async function build(db: Db, opts: { log?: boolean; limit?: boolean } = {}) {
   const f = Fastify({ logger: opts.log ? { level: 'warn' } : false, bodyLimit: 256 * 1024, ...(config.trustProxy ? { trustProxy: ((_a: string, hop: number) => hop < config.trustProxy) } : {}), routerOptions: { ignoreTrailingSlash: true } });
@@ -91,7 +92,7 @@ export async function build(db: Db, opts: { log?: boolean; limit?: boolean } = {
 
   const run = (fn: any) => async (req: any, reply: any) => { const r = await fn(req.ctx, req.body ?? {}, req.params ?? {}); return r === undefined ? reply : r };
   const app: App = { raw: f, get: (u, fn) => { f.get(u, run(fn)) }, post: (u, fn) => { f.post(u, run(fn)) } };
-  publicPages(app); askPages(app); accountPages(app); teamPages(app); officePages(app); publishPages(app); adminPages(app); peoplePages(app); memberPages(app); morePages(app); offerPages(app); carePages(app); rolePages(app); growPages(app); civicPages(app); networkPages(app); demoPages(app);
+  publicPages(app); askPages(app); accountPages(app); teamPages(app); officePages(app); publishPages(app); adminPages(app); peoplePages(app); memberPages(app); morePages(app); offerPages(app); carePages(app); rolePages(app); growPages(app); civicPages(app); networkPages(app); supportPages(app); demoPages(app);
   f.get('/health', async () => { await db.q('SELECT 1'); return { ok: true } });
   f.get('/robots.txt', (_q, r) => r.type('text/plain').send(config.demo ? 'User-agent: *\nDisallow: /\n' : 'User-agent: *\nDisallow: /account\nDisallow: /team\nDisallow: /office\nDisallow: /admin\nDisallow: /members\nDisallow: /mentors\nDisallow: /questions\nDisallow: /q/\n'));
   return f;

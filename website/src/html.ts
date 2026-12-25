@@ -35,3 +35,5 @@ export const when = fmt({ day: 'numeric', month: 'short', hour: '2-digit', minut
 export const rupees = (n: number) => '₹' + n.toLocaleString('en-IN');
 export const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 export const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 70) || 'page';
+/** An event saved at midnight has no known time, so only its day is shown. */
+export const eventWhen = (d: Date | string) => new Date(d).toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata' }) === '00:00:00' ? day(d as any) : when(d as any);

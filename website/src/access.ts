@@ -14,6 +14,7 @@ export const rights = {
   watch: ['Control', 'See how each person responds, what they did, and every member', ['admin']],
   mail: ['Support', 'See which emails failed and send them again', ['support', 'admin']],
   complaints: ['Support', 'Read and answer complaints', ['office', 'support', 'admin']],
+  tickets: ['Support', 'Read and answer support tickets about the website', ['support', 'office', 'admin']],
   verify: ['Members', 'Open proof documents and decide applications', ['verifier']],
   moderate: ['Members', 'Hide or restore posts in member discussions', ['office', 'admin']],
   mentors: ['Members', 'Check people who want to mentor', ['office', 'admin']],

@@ -1,3 +1,5 @@
+import { realPhotos } from './real-photos.ts';
+import { realEvents } from './real-events.ts';
 import { phaseThree } from './seed-phase3.ts';
 import { teluguGuides } from './seed-te.ts';
 import { readFile } from 'node:fs/promises';
@@ -132,7 +134,7 @@ async function newPictures(db: Db) {
 }
 
 /** Samples for features added later. Runs once, and leaves everything else as it is. */
-export async function more(db: Db) { await first(db); await team(db); await phaseTwo(db); await phaseThree(db) }
+export async function more(db: Db) { await first(db); await team(db); await phaseTwo(db); await phaseThree(db); await realEvents(db); await realPhotos(db) }
 /** Telugu drafts of the sample guides, and one old member who can confirm. */
 async function phaseTwo(db: Db) {
   await db.tx(async t => {

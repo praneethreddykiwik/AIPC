@@ -86,8 +86,6 @@ export const more: Record<string, string> = {
   'Drag to turn the map.': 'మ్యాప్‌ను తిప్పడానికి పక్కకు లాగండి.',
   'Turn left': 'ఎడమకు తిప్పండి',
   'Turn right': 'కుడికి తిప్పండి',
-  'Borders come from Survey of India data and are drawn simply. New districts may be missing.': 'సరిహద్దులు సర్వే ఆఫ్ ఇండియా సమాచారం నుండి తీసుకుని సరళంగా గీశాము. కొత్త జిల్లాలు లేకపోవచ్చు.',
-  'Map source': 'మ్యాప్ మూలం',
   'Choose your state': 'మీ రాష్ట్రం ఎంచుకోండి',
   'Local teams are open': 'స్థానిక బృందాలు ఉన్నాయి',
   'The national team answers': 'జాతీయ బృందం జవాబిస్తుంది',

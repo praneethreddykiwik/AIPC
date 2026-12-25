@@ -14,7 +14,7 @@ const mail = (to: string, like = '%') => db.q(`SELECT * FROM emails WHERE to_ema
 test('every private page is closed to visitors and to people without the right', async () => {
   const { ref } = await send(), pages: Record<string, string[]> = {
     '/admin': ['nisha', 'dev'], '/admin/threads': ['nisha', 'dev'], ['/admin/threads/' + ref]: ['nisha', 'dev'], '/admin/work': ['nisha', 'dev'], '/admin/accounts': ['nisha', 'dev'], '/admin/responses': ['nisha'], '/admin/members': ['nisha'], '/admin/mail': ['nisha', 'dev'], '/admin/openings': ['nisha'], '/admin/settings': ['nisha'],
-    '/office/people': ['nisha', 'kiran'], '/office/access': ['nisha', 'kiran'], '/office/content': ['nisha', 'kiran'], '/office/chapters': ['nisha', 'kiran'], '/office/talks': ['nisha', 'kiran'], '/office/activity': ['nisha', 'kiran'], '/office/complaints': ['nisha', 'kiran', 'dev'],
+    '/office/people': ['nisha', 'kiran'], '/office/access': ['nisha', 'kiran'], '/office/content': ['nisha', 'kiran'], '/office/chapters': ['nisha', 'kiran'], '/office/talks': ['nisha', 'kiran'], '/office/activity': ['nisha', 'kiran'], '/office/complaints': ['nisha', 'kiran', 'dev'], '/office/tickets': ['nisha', 'kiran', 'dev'],
     '/team/inbox': ['ravi', 'sana'], '/team/similar': ['ravi', 'sana'], '/team/answers': ['ravi', 'sana', 'meera', 'arjun'], '/team/review': ['farhan'], '/team/verify': ['latha', 'imran'], '/members': ['priya', 'sana', 'kiran', 'nisha'],
   };
   const names = ['nisha', 'dev', 'kiran', 'ravi', 'sana', 'meera', 'arjun', 'farhan', 'latha', 'imran', 'priya', 'asha'], anon = new Person();

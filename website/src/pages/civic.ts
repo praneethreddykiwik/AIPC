@@ -1,4 +1,4 @@
-import { h, prose, sources, day, when, plural } from '../html.ts';
+import { h, prose, sources, day, when, eventWhen, plural } from '../html.ts';
 import { page, hero, back, str, need, num, type App, type C } from '../web.ts';
 import { Oops } from '../questions.ts';
 import { sendEmail } from '../email.ts';
@@ -7,6 +7,9 @@ import { dateIn, until } from './roles.ts';
 import { canOffer } from './offers.ts';
 import { clean, writers } from './members.ts';
 import type { Db, Q, Row } from '../db.ts';
+import { sendPhoto } from '../media.ts';
+import { eventPhoto } from '../sections.ts';
+import { has } from '../auth.ts';
 
 /** Event sign-ups and policy topics. */
 const csv = (v: unknown) => { const s = String(v ?? ''); return `"${(/^[=+\-@\t\r]/.test(s) ? "'" : '') + s.replace(/"/g, '""')}"` };
@@ -36,15 +39,17 @@ export async function remindEvents(db: Db) {
 }
 const isOpen = (x: Row) => x.status === 'open' && new Date(x.closes_at) > new Date();
 
+const istDay = (d: Date | string) => new Date(d).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 export function civicPages(app: App) {
   // ---------- Events ----------
   const event = async (c: C, id: number, error = '') => {
     const e = await c.db.one(`SELECT p.*,c.name chapter,(SELECT count(*)::int FROM signups s WHERE s.post_id=p.id AND s.status='going') going FROM posts p LEFT JOIN chapters c ON c.id=p.chapter_id WHERE p.id=$1 AND p.kind='event' AND p.published`, [id]); if (!e) throw new Oops('We could not find this event.', 404);
-    const me = c.user ? await c.db.one(`SELECT * FROM signups WHERE post_id=$1 AND user_id=$2 AND status<>'cancelled'`, [id, c.user.id]) : null, past = new Date(e.starts_at) < new Date(), full = e.places > 0 && e.going >= e.places;
-    return page(c, { title: e.title, error, status: error ? 400 : 200, body: h`${hero(e.title, `${when(e.starts_at)}, ${e.place}`)}<div class="wrap read"><article class="prose">${prose(e.body)}${e.chapter ? h`<p class="fine">By the ${e.chapter} team.</p>` : ''}</article><aside><div class="card">${past ? h`<h2>This event is over</h2><p><a href="/updates">See what is coming up</a></p>` : !e.signup ? h`<h2>Just come</h2><p>You do not need to sign up.</p>`
+    const me = c.user ? await c.db.one(`SELECT * FROM signups WHERE post_id=$1 AND user_id=$2 AND status<>'cancelled'`, [id, c.user.id]) : null, past = e.signup ? new Date(e.starts_at) < new Date() : istDay(e.starts_at) < istDay(new Date()), full = e.places > 0 && e.going >= e.places;
+    return page(c, { title: e.title, error, status: error ? 400 : 200, body: h`${hero(e.title, `${eventWhen(e.starts_at)}, ${e.place}`)}<div class="wrap read"><article class="prose">${eventPhoto(e) ? h`<img class="evpic" src="${eventPhoto(e)}" alt="">` : ''}${prose(e.body, true)}${e.chapter ? h`<p class="fine">By the ${e.chapter} team.</p>` : ''}</article><aside><div class="card">${past ? h`<h2>This event is over</h2><p><a href="/updates">See what is coming up</a></p>` : !e.signup ? h`<h2>How to take part</h2><p>You do not sign up on this website. The details are on this page.</p>`
       : me ? h`<h2>${me.status === 'going' ? 'You have a place' : 'You are on the waiting list'}</h2><p>${me.status === 'going' ? 'We remind you by email before it starts.' : 'We email you if a place is free.'}</p><form method="post" action="/events/${id}/leave"><button class="btn line">I cannot come</button></form>`
       : h`<h2>${full ? 'All places are taken' : 'Keep a place'}</h2>${e.places ? h`<p>${full ? 'Join the waiting list. We email you if a place is free.' : `${e.places - e.going} of ${e.places} places are free.`}</p>` : ''}${c.user ? h`<form class="form" method="post" action="/events/${id}/join"><label>Do you need anything to take part? (optional)<input name="needs" maxlength="200" placeholder="Wheelchair access, sign language"></label><button class="btn">${full ? 'Join the waiting list' : 'I am coming'}</button></form>` : h`<p>It is free. We need your email to tell you about changes.</p><a class="btn" href="/signin?next=/events/${id}">Sign in to sign up</a>`}`}</div><p class="fine">Everyone is welcome. You do not have to be a member or support a party.</p></aside></div>` });
   };
+  app.get('/events/:id/photo', async (c, _b, p) => { const e = await c.db.kept.one(`SELECT photo,published FROM posts WHERE id=$1 AND kind='event'`, [num(p.id)]); return sendPhoto(c.req, c.reply, c.db, e && (e.published || has(c.user, 'office')) ? e.photo : '') });
   app.get('/events/:id', (c, _b, p) => event(c, num(p.id)));
   app.post('/events/:id/join', async (c, b, p) => {
     const u = need(c), id = num(p.id);

@@ -6,21 +6,21 @@ import { join } from 'node:path';
 
 import { openDb, connection, escalate, upkeep, sharp, db, app, Person, as, soon, Q, good, send, status, answered, approve } from './help.ts';
 // After help.ts, which gives the tests their own settings.
-const { scenes } = await import('../src/film.ts'), { pictureFor } = await import('../src/home.ts');
+const { scenes } = await import('../src/film.ts');
 
 test('every public page opens, in both languages', async () => {
   const p = new Person();
   for (const lang of ['en', 'te']) {
     await p.post('/language', { to: lang, back: '/' });
-    for (const u of ['/', '/help', '/help?q=rent', '/help/starting-a-home-business-in-telangana', '/chapters', '/chapters/hyderabad', '/chapters?state=Goa', '/story', '/respect', '/leaders', '/updates', '/about', '/gallery', '/search', '/search?q=rent', '/photo/1', '/join', '/ask', '/complaints', '/privacy', '/terms', '/accessibility', '/signin', '/demo', '/demo/inbox', '/health', '/api/v1/guides?q=rent', '/api/v1/chapters']) { const r = await p.get(u); assert.equal(r.statusCode, 200, u); assert.doesNotMatch(r.body, /undefined|\[object|NaN/, u) }
+    for (const u of ['/', '/help', '/help?q=rent', '/help/starting-a-home-business-in-telangana', '/chapters', '/chapters/hyderabad', '/chapters?state=Goa', '/story', '/respect', '/leaders', '/updates', '/about', '/gallery', '/search', '/search?q=rent', '/credits', '/gallery?album=Jharkhand', '/join', '/ask', '/complaints', '/privacy', '/terms', '/accessibility', '/signin', '/demo', '/demo/inbox', '/health', '/api/v1/guides?q=rent', '/api/v1/chapters']) { const r = await p.get(u); assert.equal(r.statusCode, 200, u); assert.doesNotMatch(r.body, /undefined|\[object|NaN/, u) }
   }
   assert.match((await p.get('/')).body, /కాంగ్రెస్ కథ వెనుక ఉన్న నిపుణులు/);
   assert.equal((await p.get('/nothing-here')).statusCode, 404);
 });
 test('every link on the home page leads to a working page', async () => {
   const p = new Person(), b = (await p.get('/')).body, main = b.slice(b.indexOf('<main'), b.indexOf('<footer'));
-  assert.equal(main.match(/class="topic"/g)!.length, 8); assert.equal(main.match(/<li><a href="\/ask\?subject=/g)!.length, 9);
-  for (const u of new Set([...main.matchAll(/(?:src|srcset)="(\/static\/[^"]*)"/g)].map(m => m[1]))) assert.equal((await p.get(u)).statusCode, 200, u);
+  assert.equal(main.match(/<li><a href="\/ask\?subject=/g)!.length, 18, 'the 18 industries');
+  for (const u of new Set([...main.matchAll(/(?:src|srcset)="(\/static\/[^"]*)"/g)].flatMap(m => m[1].split(',').map(x => x.trim().split(' ')[0])))) assert.equal((await p.get(u)).statusCode, 200, u);
   for (const u of new Set([...main.matchAll(/href="(\/[^"#]*)"/g)].map(m => m[1]))) assert.equal((await p.get(u)).statusCode, 200, u);
   assert.match((await p.get('/ask?subject=tax')).body, /value="tax" selected/); assert.doesNotMatch((await p.get('/ask?subject=nonsense')).body, /nonsense/);
 });
@@ -32,17 +32,18 @@ test('the history film has a picture and a story for every scene, and reads well
   assert.ok(at.every(i => i % 2 === 0), 'phones get every second picture, so each scene needs an even one');
   assert.equal((await p.get(`/static/film/f/${n - 1}.webp`)).statusCode, 200); assert.match(s, /<canvas[^>]* hidden/); assert.match(s, /class="wrap frail" hidden/, 'no dead buttons without scripts');
 });
-test('the first screen tells the story in 15 parts, in two styles, and reads well without scripts', async () => {
+test('the first screen tells the story in 15 parts and ends with the chairman, in two styles, and reads well without scripts', async () => {
   const p = new Person(), get = async (u: string) => { const b = (await p.get(u)).body; return b.slice(b.indexOf('<section class="walk'), b.indexOf('<div id="after-walk"')) };
   for (const u of ['/', '/?look=side']) {
-    const s = await get(u); assert.equal(s.includes('class="walk wside"'), u !== '/'); assert.equal(s.match(/class="wcap"/g)!.length, 15); assert.equal(s.match(/data-hold="([\d ]+)"/)![1].split(' ').length, 15);
+    const s = await get(u); assert.equal(s.includes('class="walk wside"'), u !== '/'); assert.equal(s.match(/class="wcap"/g)!.length, 16); assert.equal(s.match(/data-hold="([\d ]+)"/)![1].split(' ').length, 16); assert.match(s.slice(s.indexOf('wlead')), /If not now, then never[\s\S]*Madhu Goud Yaskhi/, 'the chairman closes the story');
     for (const n of ['Sonia Gandhi', 'Rahul Gandhi', 'Priyanka Gandhi Vadra']) assert.ok(s.includes(`<h2>${n}</h2>`), n + ' has a main part');
     for (const [, src] of s.matchAll(/<img src="([^"]+)"/g)) assert.equal((await p.get(src)).statusCode, 200, src);
     assert.match(s, /class="wrail" hidden/, 'no dead buttons without scripts'); assert.match(s, /Shashi Tharoor/);
   }
+  assert.match((await p.get('/')).body, /<div id="after-walk"[^>]*><\/div><section class="chair"/, 'the chairman follows the timeline');
   const home = (await p.get('/')).body, team = (await p.get('/leaders')).body;
   for (const b of [home, team, (await p.get('/story')).body]) assert.equal(b.match(/<h1/g)!.length, 1);
-  assert.match(home, /How your question is answered/); assert.doesNotMatch(home, /Your chapter gets it/); assert.match(team, /class="opening"/);
+  assert.match(home, /How your question is answered/); assert.doesNotMatch(home, /Your chapter gets it/); assert.doesNotMatch(team, /class="opening/); assert.match(team, /Madhu Goud Yaskhi[\s\S]*Shashi Tharoor/); assert.match((await p.get('/about')).body, /class="relief"[\s\S]*relief\/gandhi[\s\S]*class="hist"[\s\S]*1885[\s\S]*Tamil Nadu Annual Summit/);
   await p.post('/language', { to: 'te', back: '/' }); assert.doesNotMatch((await get('/')).replace(/<svg[\s\S]*?<\/svg>|<[^>]+>/g, ' '), /[A-Za-z]{3}/, 'every word of the story has Telugu');
 });
 test('the logo opens the home page only, and never blocks a page without scripts', async () => {
@@ -55,7 +56,6 @@ test('About us shows Congress meetings in order and ends with AIPC', async () =>
   assert.deepEqual(y, [...y.slice(0, -1)].sort().concat('Today')); assert.match(s, /class="last"[\s\S]*Professionals/); assert.match(s, /class="flc" hidden/, 'no dead buttons without scripts');
   for (const [, src] of s.matchAll(/<img src="([^"]+)"/g)) assert.equal((await p.get(src)).statusCode, 200, src);
 });
-test('pictures on updates fit their words', () => { assert.deepEqual(['Starting a small business: open session', 'Rental agreement questions', 'GST for new traders', 'Chapter news'].map(pictureFor), ['shop', 'home', 'accounts', 'office']) });
 test('a question goes from ask to solved', async () => {
   const { p, ref } = await answered();
   const page = (await p.get('/questions/' + ref)).body;
@@ -193,7 +193,7 @@ test('photos: redrawn without hidden details, public only when published', async
   assert.match((await kiran.get('/office/media/' + m.id)).body, /value="2026-03-04"/);
   assert.equal((await kiran.send('/office/media/' + m.id, { ...f, agreed: '1', do: 'publish' })).statusCode, 303);
   const r = await anon.get(u); assert.equal(r.headers['content-type'], 'image/webp'); assert.equal(r.rawPayload.includes('secret-place'), false);
-  assert.match((await anon.get('/gallery?album=Spring')).body, /Unique open day/); assert.doesNotMatch((await anon.get('/gallery?album=Sample%20album')).body, /Unique open day/); assert.match((await anon.get('/search?q=unique')).body, /Unique open day/);
+  assert.match((await anon.get('/gallery?album=Spring')).body, /Unique open day/); assert.doesNotMatch((await anon.get('/gallery?album=Jharkhand')).body, /Unique open day/); assert.match((await anon.get('/search?q=unique')).body, /Unique open day/);
   const v = { kind: 'video', title: 'A talk', agreed: '1', do: 'publish' }; for (const bad of ['javascript:alert(1)', 'http://example.com/a', 'https://user@example.com/']) assert.equal((await kiran.send('/office/media/new', { ...v, url: bad })).statusCode, 400, bad);
   assert.equal((await kiran.send('/office/media/new', { ...v, url: 'https://example.com/watch?v=1' })).statusCode, 303); assert.match((await anon.get('/gallery')).body, /href="https:\/\/example.com\/watch\?v=1" target="_blank" rel="noopener/);
   assert.equal((await kiran.post(`/office/media/${m.id}/delete`, { sure: '1' })).statusCode, 303); assert.equal((await anon.get(u)).statusCode, 404); assert.equal(await db.one(`SELECT 1 FROM files WHERE key=$1`, [m.photo]), undefined, 'the file goes too');
@@ -239,7 +239,7 @@ test('messages: only your own, unread count, updates only for people who asked',
   assert.equal((await meera.post(`/account/messages/${got[0].id}/open`)).headers.location, '/updates'); await meera.post('/account/messages/read'); assert.doesNotMatch((await meera.get('/account')).body, /new messages/);
 });
 test('search covers guides, people, chapters, events and phone numbers', async () => {
-  const p = new Person(); for (const [q, want] of [['rent deposit', /your-landlord-will-not/], ['ravi', /Head, Hyderabad/], ['hyderabad', /chapters\/hyderabad/], ['yaskhi', /Chairman/], ['legal aid', /15100/], ['past rent agreement', /Know your rent agreement/]] as const) assert.match((await p.get('/search?q=' + encodeURIComponent(q))).body, want, q);
+  const p = new Person(); for (const [q, want] of [['rent deposit', /your-landlord-will-not/], ['ravi', /Head, Hyderabad/], ['hyderabad', /chapters\/hyderabad/], ['yaskhi', /Chairman/], ['legal aid', /15100/], ['dignity at exit', /Dignity at Exit: panel discussion/]] as const) assert.match((await p.get('/search?q=' + encodeURIComponent(q))).body, want, q);
   assert.match((await p.get('/search?q=zzzqqq')).body, /We found nothing/); assert.doesNotMatch((await p.get('/search?q=meera')).body, /Meera S/, 'experts are not listed'); assert.match((await p.get('/updates')).body, /Past events/);
   assert.match((await p.get('/search?q=' + encodeURIComponent('my husband is hitting me'))).body, /Call 112/);
 });
@@ -297,7 +297,7 @@ test('a new chapter waits for a head, and every action is in the log', async () 
 });
 test('the topics, the map and the story lead somewhere real', async () => {
   const p = new Person(), home = (await p.get('/')).body, story = (await p.get('/story')).body;
-  assert.equal(home.match(/href="\/chapters\?state=/g)!.length, 36); assert.match(home, /Telangana, \d+ local team/); assert.match(home, /href="tel:1930"/);
+  assert.equal(home.match(/href="\/chapters\?state=/g)!.length, 36); assert.match(home, /Telangana, \d+ local team/); assert.doesNotMatch(home, /href="tel:(1930|112)"/); assert.match(home, /href="https:\/\/x\.com\/profcong"/); assert.match((await p.get('/ask')).body, /href="tel:112"/);
   assert.match((await p.get('/chapters?state=Goa')).body, /No local team here yet/); assert.match((await p.get('/chapters?state=Telangana')).body, /Local teams here read/);
   const goa = (await p.get('/chapters?state=Goa')).body, hyd = (await p.get('/chapters?state=Telangana&district=Hyderabad')).body, med = (await p.get('/chapters?state=Telangana&district=Medak')).body;
   assert.equal(goa.match(/href="\/chapters\?state=Goa&amp;district=/g)!.length, 2); assert.match(goa, /<option[^>]*>North Goa/); assert.equal(hyd.match(/data-n="[^"]+" data-at/g)!.length, 36 + 33);
@@ -373,4 +373,26 @@ test('a dropped database connection never stops the site', async () => {
     cut = 1; assert.deepEqual(await far.q(`SELECT 'CUT'`), []);
     cut = 0; await far.tx(t => t.q(`UPDATE x SET a='CUT'`));
   } finally { console.error = say; await far.close(); srv.close() }
+});
+
+test('real events carry a photo that loads, and the office can change it', async () => {
+  const p = new Person(), home = (await p.get('/')).body, band = home.slice(home.indexOf('<section class="evb'), home.indexOf('<section class="where"'));
+  assert.doesNotMatch(band, /\[Sample\]|\[Venue to come\]/); assert.match(band, /Dignity at Exit/);
+  for (const u of ['/', '/updates', '/leaders', '/join', '/gallery']) for (const [, src] of (await p.get(u)).body.matchAll(/<img src="([^"]+)"/g)) assert.equal((await p.get(src)).statusCode, 200, `${u} ${src}`);
+  const e = await db.one(`SELECT id FROM posts WHERE title LIKE 'Dignity at Exit%'`), page = (await p.get('/events/' + e.id)).body;
+  assert.match(page, /class="evpic"/); assert.match(page, /href="https:\/\/profcongress\.in\/\?p=11689"/);
+  const day = await db.one(`SELECT id FROM posts WHERE title='Congress Foundation Day'`); assert.doesNotMatch((await p.get('/events/' + day.id)).body, /00:00/, 'no made-up time');
+  assert.match(String((await p.post(`/office/post/${e.id}/photo`, { do: 'remove' })).headers.location), /signin/); assert.equal((await (await as('farhan')).send(`/office/post/${e.id}/photo`, { do: 'remove' })).statusCode, 403); assert.match((await (await as('kiran')).get('/office/post/' + e.id)).body, /AIPC may use this photo/);
+  const kiran = await as('kiran'), url = `/office/post/${e.id}/photo`, sharp = (await import('sharp')).default, jpg = await sharp({ create: { width: 640, height: 360, channels: 3, background: '#214D3D' } }).jpeg().toBuffer();
+  assert.match((await kiran.send(url, { do: 'save' }, jpg)).body, /Choose a photo and tick the box/);
+  assert.equal((await kiran.send(url, { do: 'save', agreed: '1' }, jpg)).statusCode, 303);
+  const src = (await p.get('/events/' + e.id)).body.match(/class="evpic" src="([^"]+)"/)![1]; assert.match(src, /^\/events\/\d+\/photo/); assert.equal((await p.get(src)).statusCode, 200);
+  assert.equal((await kiran.send(url, { do: 'remove' })).statusCode, 303); assert.doesNotMatch((await p.get('/events/' + e.id)).body, /class="evpic"/);
+});
+
+test('the circles show Congress people by profession, and the removed lines stay away', async () => {
+  const p = new Person(), home = (await p.get('/')).body;
+  for (const x of ['Economists', 'Authors and journalists', 'Lawyers', 'Gopal Krishna Gokhale', 'Sarojini Naidu']) assert.ok(home.includes(x), x);
+  assert.equal([...home.matchAll(/art\/face-/g)].length, 12); assert.doesNotMatch(home, /face-ambedkar|compare the two styles|Borders come from/);
+  const leaders = (await p.get('/leaders')).body; assert.match(leaders, /class="lrole"/); assert.doesNotMatch(leaders, /shashitharoor\.in/);
 });
