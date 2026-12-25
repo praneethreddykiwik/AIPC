@@ -70,11 +70,10 @@ export const desk = (t: T) => {
 
 export const chairman = (t: T, ch: Row) => h`<section class="chair"><div class="wrap">${chairPhoto(ch, 'big-ph')}<div>${kick(t('From our chairman'))}<h2>${ch.title}</h2><p class="role">${ch.lead}</p><blockquote>${short(ch.body)}</blockquote><a class="btn" href="/leaders">${t('Meet the leaders')}</a></div></div></section>`;
 
-/** Four on the small ring, six on the middle one, eight on the large one. public/orbit.js counts on this order. */
 const experts: [string, string, string][] = [
-  ['Lawyers', 'Rent, contracts, consumer rights and family matters.', 'law'], ['Doctors', 'Understanding reports, and finding the right care.', 'other'], ['Teachers', 'Courses, exams and choosing what to study next.', 'other'], ['Founders', 'Starting up, first licences and finding your feet.', 'business'],
-  ['Engineers', 'Building safety, technical work and training.', 'other'], ['Accountants', 'Tax, GST and keeping your business papers in order.', 'tax'], ['Nurses', 'Care at home, and nursing as a career.', 'other'], ['Architects', 'Plans, permissions and hiring the right builder.', 'other'], ['Bankers', 'Loans, savings and reading the small print.', 'other'], ['Scientists', 'Research, study abroad and careers in science.', 'other'],
-  ['IT professionals', 'Online safety, digital tools and technology jobs.', 'other'], ['Artists', 'Contracts, copyright and getting paid fairly.', 'other'], ['Journalists', 'Checking facts, and telling your story clearly.', 'other'], ['Designers', 'Branding, products and working with clients.', 'other'], ['Economists', 'Prices, budgets and what they mean for your home.', 'other'], ['Writers', 'Books, publishing and clear letters.', 'other'], ['Pharmacists', 'Taking medicines safely, and lower-cost options.', 'other'], ['Social workers', 'Finding support for families and older people.', 'other'],
+  ['Lawyers', 'Rent, contracts, consumer rights and family matters.', 'law'], ['Accountants', 'Tax, GST and keeping your business papers in order.', 'tax'], ['Founders', 'Starting up, first licences and finding your feet.', 'business'],
+  ['Engineers', 'Building safety, technical work and training.', 'other'], ['Teachers', 'Courses, exams and choosing what to study next.', 'other'], ['IT professionals', 'Online safety, digital tools and technology jobs.', 'other'],
+  ['Architects', 'Plans, permissions and hiring the right builder.', 'other'], ['Artists', 'Contracts, copyright and getting paid fairly.', 'other'], ['Designers', 'Branding, products and working with clients.', 'other'],
 ];
 /** The orbit from design 6. Without scripts it is a plain list of links. */
 export const people = (t: T) => h`<section class="orbit dark" aria-labelledby="orbit-h"><div class="wrap"><div>${kick(t('Choose a profession'))}<h2 id="orbit-h">${t('Every kind of expert, around you')}</h2>

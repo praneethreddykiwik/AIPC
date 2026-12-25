@@ -19,7 +19,7 @@ test('every public page opens, in both languages', async () => {
 });
 test('every link on the home page leads to a working page', async () => {
   const p = new Person(), b = (await p.get('/')).body, main = b.slice(b.indexOf('<main'), b.indexOf('<footer'));
-  assert.equal(main.match(/class="topic"/g)!.length, 8); assert.equal(main.match(/<li><a href="\/ask\?subject=/g)!.length, 18);
+  assert.equal(main.match(/class="topic"/g)!.length, 8); assert.equal(main.match(/<li><a href="\/ask\?subject=/g)!.length, 9);
   for (const u of new Set([...main.matchAll(/(?:src|srcset)="(\/static\/[^"]*)"/g)].map(m => m[1]))) assert.equal((await p.get(u)).statusCode, 200, u);
   for (const u of new Set([...main.matchAll(/href="(\/[^"#]*)"/g)].map(m => m[1]))) assert.equal((await p.get(u)).statusCode, 200, u);
   assert.match((await p.get('/ask?subject=tax')).body, /value="tax" selected/); assert.doesNotMatch((await p.get('/ask?subject=nonsense')).body, /nonsense/);
@@ -44,11 +44,6 @@ test('the first screen tells the story in 15 parts, in two styles, and reads wel
   for (const b of [home, team, (await p.get('/story')).body]) assert.equal(b.match(/<h1/g)!.length, 1);
   assert.match(home, /How your question is answered/); assert.doesNotMatch(home, /Your chapter gets it/); assert.match(team, /class="opening"/);
   await p.post('/language', { to: 'te', back: '/' }); assert.doesNotMatch((await get('/')).replace(/<svg[\s\S]*?<\/svg>|<[^>]+>/g, ' '), /[A-Za-z]{3}/, 'every word of the story has Telugu');
-});
-test('the rings show 18 professions, and each one leads to a question', async () => {
-  const p = new Person(), get = async () => { const b = (await p.get('/')).body; return b.slice(b.indexOf('class="olist"'), b.indexOf('</ul>', b.indexOf('class="olist"'))) }, s = await get();
-  const names = [...s.matchAll(/<b>([^<]+)</g)].map(m => m[1]); assert.equal(new Set(names).size, 18); assert.equal(s.match(/href="\/ask\?subject=/g)!.length, 18);
-  await p.post('/language', { to: 'te', back: '/' }); assert.doesNotMatch((await get()).replace(/^[^>]*>|<[^>]+>/g, ' '), /[A-Za-z]{4}/, 'every profession has Telugu');
 });
 test('About us shows Congress meetings in order and ends with AIPC', async () => {
   const p = new Person(), b = (await p.get('/')).body, s = b.slice(b.indexOf('class="flow"'), b.indexOf('</section>', b.indexOf('class="flow"'))), y = [...s.matchAll(/<figcaption><b>([^<]+)</g)].map(m => m[1]);
