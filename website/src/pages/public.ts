@@ -34,7 +34,7 @@ export function publicPages(app: App) {
   app.get('/', async c => {
     const [chair, news, all] = await Promise.all([sitePage(c.db.kept, 'chairman'), c.db.kept.q(`SELECT * FROM posts WHERE published AND (kind='update' OR starts_at>now()) ORDER BY kind='update', starts_at, id DESC LIMIT 3`), c.db.kept.q(`SELECT state, open FROM chapters`)]), teams = teamCount(all);
     const { t } = c;
-    return page(c, { title: 'AIPC: All India Professionals’ Congress', cls: 'home', scripts: ['home.js', 'film.js', 'orbit.js', 'pictures.js'], body: h`${opening(t)}${who(t)}${topics(t)}${desk(t)}
+    return page(c, { title: 'AIPC: All India Professionals’ Congress', cls: 'home', scripts: ['home.js', 'reveal.js', 'film.js', 'orbit.js', 'pictures.js'], body: h`${opening(t)}${who(t)}${topics(t)}${desk(t)}
 <section class="where"><div class="wrap"><div><p class="kick">${t('Chapters')}</p><h2>${t('Ask from anywhere in India')}</h2><p>${t('Tap your state to see who will read your question.')}</p>${mapKey(t)}<a class="btn line" href="/chapters">${t('Find my chapter')}</a></div>${indiaMap(t, { states: teams })}</div></section>
 ${people(t)}${historyFilm(t)}${chairman(t, chair)}${latest(t, news)}${joining(t)}` });
   });

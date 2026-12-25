@@ -28,7 +28,8 @@ test('the history film has a picture and a story for every scene, and reads well
   const p = new Person(), b = (await p.get('/')).body, s = b.slice(b.indexOf('id="film"'), b.indexOf('id="after-film"')), at = s.match(/data-at="([\d ]+)"/)![1].split(' ').map(Number), n = +s.match(/data-frames="(\d+)"/)![1];
   assert.equal(at.length, scenes.length); assert.equal(s.match(/class="fcap"/g)!.length, scenes.length); assert.ok(at.every((x, i) => x < n && (!i || x > at[i - 1])), 'scenes are in order');
   assert.ok(scenes.every((x, i) => !i || x[3] > scenes[i - 1][3]), 'times are in order');
-  for (let i = 0; i < n; i++) for (const d of 'fs') assert.ok(existsSync(`public/film/${d}/${i}.webp`), `${d}/${i}`);
+  for (let i = 0; i < n; i++) for (const d of i % 2 ? 'f' : 'fs') assert.ok(existsSync(`public/film/${d}/${i}.webp`), `${d}/${i}`);
+  assert.ok(at.every(i => i % 2 === 0), 'phones get every second picture, so each scene needs an even one');
   assert.equal((await p.get(`/static/film/f/${n - 1}.webp`)).statusCode, 200); assert.match(s, /<canvas[^>]* hidden/); assert.match(s, /class="wrap frail" hidden/, 'no dead buttons without scripts');
 });
 test('pictures on updates fit their words', () => { assert.deepEqual(['Starting a small business: open session', 'Rental agreement questions', 'GST for new traders', 'Chapter news'].map(pictureFor), ['shop', 'home', 'accounts', 'office']) });
