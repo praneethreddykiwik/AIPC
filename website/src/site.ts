@@ -2,30 +2,30 @@ import type { Q, Row } from './db.ts';
 
 /** Text that the office team can change. Each save is kept, so an older version can be brought back. */
 export const sitePages: Record<string, { name: string; url: string; title: string; lead: string; body: string }> = {
-  about: { name: 'About AIPC', url: '/about', title: 'Professionals who help people', lead: 'We are the professionals’ wing of the Indian National Congress.', body: `Our members use what they know to help people with everyday problems at work, in business and with the law.
+  about: { name: 'About AIPC', url: '/about', title: 'Professionals in the service of the nation', lead: 'We are the professionals’ wing of the Indian National Congress.', body: `Our members offer their knowledge and experience to help people with matters of work, business and the law.
 
 [Draft text. AIPC will approve the final mission statement.]
 
-## What we promise
+## Our commitment to you
 
-- The answers you get never depend on your politics or a donation.
-- Your question stays private. We never use it for campaigning.
-- If we cannot help, we say so and point you to official services.
+- The guidance you receive never depends on your political views or a donation.
+- Your question is handled with care. We never use it for campaigning.
+- If we are unable to help, we will tell you plainly and direct you to the right official service.
 
-## Our link to Congress
+## Our place in the Congress
 
 AIPC is part of the Indian National Congress. It is not a government service.
 
 Joining AIPC does not make you a member of the Congress party. The two are separate.` },
   chairman: { name: 'Chairman’s message', url: '/leaders', title: 'Madhu Goud Yaskhi', lead: 'Chairman, All India Professionals’ Congress', body: 'Respected Shri Kharge Ji, Shri Rahul Gandhi Ji, dignitaries and my fellow professionals. I thank Kharge Ji for appointing me and Rahul Ji for his trust. I see this as a responsibility, not a position.\n\nProfessionals built this Congress in 1885, and today we must help rebuild our institutions. The right to vote must be protected, and no honest citizen left out. Disagreement is never anti-national, and truth must always defeat falsehood.\n\nWe will turn AIPC from a network into a movement: going beyond big cities, setting clear goals, building strong pillars, creating a friendly culture, and measuring our progress. To our young people: we will support you, then make way.\n\nIf not now, then never. If not you, then who? Jai Hind. Jai Congress.' },
   social: { name: 'Social media links', url: '/gallery', title: 'Follow us', lead: 'Our official pages on other websites.', body: '[AIPC will add its official social media links here.]' },
-  contact: { name: 'Contact us', url: '/contact', title: 'Contact us', lead: 'Quick answers about this website, and how to reach us.', body: `## Do I need an account to ask?
+  contact: { name: 'Contact us', url: '/contact', title: 'Contact us', lead: 'We are here to help. Find answers to common questions, or get in touch with us.', body: `## Do I need an account to ask?
 
-No. Send your question with your email address and phone number. We email you a private link to follow it.
+No. Share your question with your email address and phone number, and we will email you a private link to follow its progress.
 
-## Does it cost anything?
+## Is there a charge?
 
-No. Asking a question is free, and so is one follow-up. You do not need to be a member or support any party.
+No. There is no charge for asking a question, or for one follow-up. You need not be a member or support any party.
 
 ## Who reads my question?
 
@@ -37,11 +37,11 @@ Open your private link and choose “I need more help”. Your question goes bac
 
 ## The sign-in code did not reach me
 
-Check your spam folder, then ask for a new code after a minute. If you saved backup codes, you can [use one of them](/signin/backup).
+Please check your spam folder, then request a new code after a minute. If you saved backup codes, you can [use one of them](/signin/backup).
 
 ## I want to become a member
 
-[See who can apply](/join). We check your profession first. You pay only after approval.
+[See who can apply](/join). We verify your profession first. Payment is due only after approval.
 
 ## Contact us
 
@@ -104,7 +104,7 @@ We do not handle emergencies. Call 112.
 [Refund, renewal and tax rules to come from AIPC.]
 
 [Draft. AIPC’s legal advisers must approve the final text.]` },
-  respect: { name: 'Safe and respectful', url: '/respect', title: 'Everyone is safe here', lead: 'At our events, in our chapters and on this website.', body: `## What we do not accept
+  respect: { name: 'Safe and respectful', url: '/respect', title: 'Your safety and dignity matter', lead: 'At our events, in our chapters and on this website.', body: `## What we do not accept
 
 - Unwanted touching, comments, messages or pictures of a sexual kind
 - Insults about gender, caste, religion, language, disability or who someone loves
@@ -114,7 +114,7 @@ We do not handle emergencies. Call 112.
 
 1. Get to a safe place. In danger, call 112. Women can also call 181.
 2. Keep messages and pictures as proof, if you have them.
-3. [Tell us](/complaints). A person who was not involved will look at it.
+3. [Tell us](/complaints). A person who was not involved will review it fairly.
 
 AIPC also publishes its full policy against sexual harassment on [its official website](https://profcongress.in/?page_id=9853).
 

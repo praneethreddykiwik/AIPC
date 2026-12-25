@@ -13,7 +13,7 @@ const jobs = ['Lawyer', 'Accountant', 'Software professional', 'Business owner',
 const asked: Record<string, string[]> = {
   business: ['Which licence does a home kitchen need?', 'How do I register a two-person firm?', 'Can I run a tuition centre from my flat?', 'What papers does a small loan need?', 'How do I close a shop registration?'],
   tax: ['Do I need GST for online sales?', 'I missed the last date for my return. What now?', 'How do I claim a tax refund?', 'Which bills should a freelancer keep?'],
-  law: ['The builder is late with my flat. What can I do?', 'A shop will not replace a faulty phone.', 'How do I get free legal aid in my district?', 'My tenant has stopped paying rent.', 'How do I change my name on old papers?'],
+  law: ['The builder is late with my flat. What can I do?', 'A shop will not replace a faulty phone.', 'How do I apply for legal aid in my district?', 'My tenant has stopped paying rent.', 'How do I change my name on old papers?'],
   work: ['My last salary was not paid.', 'Can my employer hold my certificates?', 'How much notice must I give?', 'How do I move my provident fund?'],
 };
 

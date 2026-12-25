@@ -337,6 +337,10 @@ body:has(.work) .helpb{padding:12px}body:has(.work) .helpb span{position:absolut
 
 @media(min-width:861px){[data-p=join] .hero::before{mask-image:linear-gradient(90deg,#0000 4%,#000 34%)}[data-p=join] .hero .wrap>*{max-width:min(470px,38%)}}.filters .btn{padding-block:13px}
 @media(max-width:860px){[data-p=join] .hero{--pic:url(art/members-1400.webp)}[data-p=gallery] .hero{--pic:url(art/parliament-1400.webp)}}
+/* Donate: the national flag above the Red Fort. */
+[data-p=donate] .hero{--pic:url(art/flag.webp)}[data-p=donate] .hero::before{background-position:50% 88%}
+@media(min-width:861px){[data-p=donate] .hero::before{width:min(62%,1150px);mask-image:linear-gradient(90deg,#0000 6%,#0008 15%,#000 27%)}[data-p=donate] .hero p{max-width:min(36vw,470px)}}
+@media(max-width:860px){[data-p=donate] .hero{padding-top:0}[data-p=donate] .hero::before{position:static;display:block;width:100%;height:auto;aspect-ratio:16/10;max-height:420px;opacity:1;mask-image:none;margin-bottom:32px;background-position:18% 50%}}
 .card.link{overflow:clip}
 
 /* What is coming looks different from what has ended */

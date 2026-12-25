@@ -16,10 +16,10 @@ export const paper = (t: T) => h`<section class="paper-s" aria-labelledby="paper
 
 /* What a professional can do with the time they have. */
 const time: [string, string, string][] = [
-  ['One hour', 'Answer one question', 'Someone nearby is stuck on something you do every day.'],
-  ['One evening', 'Speak at an open session', 'Explain one subject to a room, and take questions.'],
-  ['A few hours a month', 'Check other people’s answers', 'Every answer needs a second professional before it goes out.'],
-  ['Every week', 'Help run a chapter', 'Find the right person for each question. AIPC chooses who leads.'],
+  ['One hour', 'Answer one question', 'Your everyday expertise can resolve someone’s difficulty.'],
+  ['One evening', 'Speak at an open session', 'Share your knowledge with an audience and take their questions.'],
+  ['A few hours a month', 'Review answers from your peers', 'Every answer is reviewed by a second professional before it is sent.'],
+  ['Every week', 'Help lead a chapter', 'Guide each question to the right expert. AIPC appoints its chapter heads.'],
 ];
 export const clock = (t: T) => h`<section class="clock-s" aria-labelledby="clock-h"><div class="wrap"><div class="face-c" aria-hidden="true"><svg viewBox="0 0 400 400">${raw(Array.from({ length: 12 }, (_, i) => `<path transform="rotate(${i * 30} 200 200)" stroke="#17231c" stroke-width="${i % 3 ? 5 : 10}" stroke-linecap="round" d="M200 22v${i % 3 ? 14 : 24}"/>`).join(''))}<g class="hand"><path stroke="#17231c" stroke-width="12" stroke-linecap="round" d="M200 200V62"/></g><path stroke="#17231c" stroke-width="12" stroke-linecap="round" d="M200 200V62"/><circle cx="200" cy="200" r="16" fill="#C8923F" stroke="#17231c" stroke-width="8"/></svg></div>
-<fieldset><legend><h2 class="big" id="clock-h">${t('How much time do you have?')}</h2></legend><div class="tpick">${time.map(([n], i) => h`<label><input type="radio" name="hours" class="vh" value="${i}"${i ? '' : raw(' checked')}><span>${t(n)}</span></label>`)}</div><div class="tn">${time.map(([, a, b]) => h`<div><h3>${t(a)}</h3><p>${t(b)}</p></div>`)}</div></fieldset></div></section>`;
+<fieldset><legend><h2 class="big" id="clock-h">${t('How would you like to contribute?')}</h2></legend><div class="tpick">${time.map(([n], i) => h`<label><input type="radio" name="hours" class="vh" value="${i}"${i ? '' : raw(' checked')}><span>${t(n)}</span></label>`)}</div><div class="tn">${time.map(([, a, b]) => h`<div><h3>${t(a)}</h3><p>${t(b)}</p></div>`)}</div></fieldset></div></section>`;

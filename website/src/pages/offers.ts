@@ -11,14 +11,14 @@ import type { Q, Row } from '../db.ts';
 export const kinds: Record<string, [string, string]> = {
   time: ['Offer your time', 'Tell us how many hours you can give, and what you can help with.'],
   guide: ['Share a guide', 'Write what you know in simple steps. A second person checks it before it goes live.'],
-  activity: ['Share an activity', 'Tell people about something you did or plan to do, such as a free help day.'],
+  activity: ['Share an activity', 'Tell people about something you did or plan to do, such as a community help day.'],
 };
 export const offerStatus: Record<string, string> = { sent: 'Being read', accepted: 'Accepted', refused: 'Not used', withdrawn: 'Taken back' };
 /** Verified members and approved experts can offer something. Nothing is public until the office team has checked it. */
 export const canOffer = async (db: Q, u: User) => has(u, 'expert') || await isMember(db, u.email);
 
 export function offerPages(app: App) {
-  const giver = async (c: C) => { const u = need(c); if (!await canOffer(c.db, u)) throw new Oops('Verified members and approved experts can do this. You can always ask your own question for free.', 403); return u };
+  const giver = async (c: C) => { const u = need(c); if (!await canOffer(c.db, u)) throw new Oops('Verified members and approved experts can do this. You are always welcome to ask your own question.', 403); return u };
   const form = (c: C, k: string, v: Record<string, string> = {}, error = '') => page(c, { title: kinds[k][0], area: 'account', error, status: error ? 400 : 200, body: h`<p><a href="/account/contributions">Back to my contributions</a></p><h1>${kinds[k][0]}</h1><p class="lead">${kinds[k][1]}</p><form class="card form" method="post"><label>Title<input name="title" required minlength="5" maxlength="140" value="${v.title}"></label><label>Subject<select name="subject" required>${options(subjects, v.subject, 'Choose')}</select></label>
 ${k === 'time' ? h`<label>Hours each month<input name="hours" type="number" inputmode="numeric" min="1" max="100" required value="${v.hours}"></label>` : ''}<label>${k === 'guide' ? 'The steps' : 'Details'}<textarea name="body" rows="${k === 'guide' ? 12 : 5}" required maxlength="8000">${v.body}</textarea></label>${k === 'guide' ? h`<label>Sources, one on each line<textarea name="sources" rows="3" required maxlength="2000" placeholder="Name of the page https://www.example.gov.in">${v.sources}</textarea></label>` : ''}<p class="fine">Leave out names, phone numbers and anything that shows who a client is.</p><button class="btn">Send to the office team</button></form>` });
   app.get('/account/offer/:kind', async (c, _b, p) => { await giver(c); if (!Object.hasOwn(kinds, p.kind)) throw new Oops('We could not find this page.', 404); return form(c, p.kind) });

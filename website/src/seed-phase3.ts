@@ -50,12 +50,12 @@ Take an email you sent this week. Cut it to half its length without losing a fac
 At your next meeting, count how many people speak in the first ten minutes.`, ''],
 ];
 const outside = [
-  ['Free legal aid (NALSA)', 'official', 'law', 'Free lawyers for people who qualify. Your district office can help you apply.', 'Free for people who qualify', 'https://nalsa.gov.in', '15100', 'Government service'],
-  ['National Consumer Helpline', 'official', 'law', 'Complaints about a shop, a company or an online order.', 'Free', 'https://consumerhelpline.gov.in', '1915', 'Government service'],
-  ['Cyber crime helpline', 'official', 'other', 'Report online fraud. Call as soon as you can.', 'Free', 'https://cybercrime.gov.in', '1930', 'Government service'],
-  ['Udyam registration', 'official', 'business', 'Registration for micro, small and medium businesses.', 'Free. Do not pay an agent', 'https://udyamregistration.gov.in', '', 'Government service'],
-  ['EPFO', 'official', 'work', 'Provident fund and pension for employees.', 'Free', 'https://www.epfindia.gov.in', '', 'Government service'],
-  ['[Sample] Evening law clinic', 'free', 'law', 'Shows how a free service would look. This is not a real clinic.', 'Free', 'https://example.org', '', '[Sample] One helper is also an AIPC member'],
+  ['Legal aid (NALSA)', 'official', 'law', 'Legal representation at no charge for those who qualify. Your district office can help you apply.', 'No charge for those who qualify', 'https://nalsa.gov.in', '15100', 'Government service'],
+  ['National Consumer Helpline', 'official', 'law', 'Complaints about a shop, a company or an online order.', 'No charge', 'https://consumerhelpline.gov.in', '1915', 'Government service'],
+  ['Cyber crime helpline', 'official', 'other', 'Report online fraud. Call as soon as you can.', 'No charge', 'https://cybercrime.gov.in', '1930', 'Government service'],
+  ['Udyam registration', 'official', 'business', 'Registration for micro, small and medium businesses.', 'No charge. Please do not pay an agent', 'https://udyamregistration.gov.in', '', 'Government service'],
+  ['EPFO', 'official', 'work', 'Provident fund and pension for employees.', 'No charge', 'https://www.epfindia.gov.in', '', 'Government service'],
+  ['[Sample] Evening law clinic', 'free', 'law', 'Shows how a community service would look. This is not a real clinic.', 'No charge', 'https://example.org', '', '[Sample] One helper is also an AIPC member'],
 ];
 /** Samples for the finance team and phase 3. Runs once. */
 export async function phaseThree(db: Db) {
@@ -72,7 +72,7 @@ export async function phaseThree(db: Db) {
 Very small businesses often fill in the same details for different offices. People disagree about the best change. Fewer forms save time, but offices also need enough detail to stop fraud.','Ministry of Micro, Small and Medium Enterprises https://msme.gov.in',now()+interval '60 days','open') RETURNING id`);
     if (priya) await t.q(`INSERT INTO evidence(policy_id,user_id,body,interest,status,by_id) VALUES($1,$2,'[Sample] New owners ask me about the address proof more than anything else. Many work from a rented room and do not know which paper counts. A short list of accepted papers would help.','I run a small business, so a shorter form would help me too.','shown',$3)`, [p!.id, priya, kiran ?? null]);
     if (sana) await t.q(`INSERT INTO mentors(user_id,subject,about,places,status,by_id) VALUES($1,'work','[Sample] I can help you plan your next step at work, prepare for an interview or lead your first team.',2,'approved',$2) ON CONFLICT DO NOTHING`, [sana, kiran ?? null]);
-    if (asha) await t.q(`INSERT INTO companies(user_id,name,reg,job,kind,offer,status,public_note,by_id,decided_at,ends_at) VALUES($1,'[Sample] Example Print Works','SAMPLE-0001','Manager','tools','We can print leaflets for two free help days.','approved','Printing for two free help days',$2,now(),now()+interval '6 months') ON CONFLICT DO NOTHING`, [asha, kiran ?? null]);
+    if (asha) await t.q(`INSERT INTO companies(user_id,name,reg,job,kind,offer,status,public_note,by_id,decided_at,ends_at) VALUES($1,'[Sample] Example Print Works','SAMPLE-0001','Manager','tools','We can print leaflets for two community help days.','approved','Printing for two community help days',$2,now(),now()+interval '6 months') ON CONFLICT DO NOTHING`, [asha, kiran ?? null]);
     if (asha) await t.q(`INSERT INTO talks(author_id,title,subject,body,asker) VALUES($1,'[Sample] Is it normal to wait three months for the last salary?','work','I left my job in the spring. They say the last salary comes after an audit. What did you do when this happened to you?',true)`, [asha]);
     await t.q(`UPDATE posts SET signup=true,places=40 WHERE kind='event' AND starts_at>now() AND title='Starting a small business: open session'`);
   });

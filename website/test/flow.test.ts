@@ -43,7 +43,7 @@ test('the first screen tells the story in 15 parts and ends with the chairman, i
   assert.match((await p.get('/')).body, /<div id="after-walk"[^>]*><\/div><section class="chair"/, 'the chairman follows the timeline');
   const home = (await p.get('/')).body, team = (await p.get('/leaders')).body;
   for (const b of [home, team, (await p.get('/story')).body]) assert.equal(b.match(/<h1/g)!.length, 1);
-  assert.match(home, /How your question is answered/); assert.doesNotMatch(home, /Your chapter gets it/); assert.doesNotMatch(team, /class="opening/); assert.match(team, /Madhu Goud Yaskhi[\s\S]*Shashi Tharoor/); assert.match((await p.get('/about')).body, /class="relief"[\s\S]*relief\/gandhi[\s\S]*class="hist"[\s\S]*1885[\s\S]*Tamil Nadu Annual Summit/);
+  assert.match(home, /How we guide you/); assert.doesNotMatch(home, /Your chapter gets it/); assert.doesNotMatch(team, /class="opening/); assert.match(team, /Madhu Goud Yaskhi[\s\S]*Shashi Tharoor/); assert.match((await p.get('/about')).body, /class="relief"[\s\S]*relief\/gandhi[\s\S]*class="hist"[\s\S]*1885[\s\S]*Tamil Nadu Annual Summit/);
   await p.post('/language', { to: 'te', back: '/' }); assert.doesNotMatch((await get('/')).replace(/<svg[\s\S]*?<\/svg>|<[^>]+>/g, ' '), /[A-Za-z]{3}/, 'every word of the story has Telugu');
 });
 test('the logo opens the home page only, and never blocks a page without scripts', async () => {
@@ -59,7 +59,7 @@ test('About us shows Congress meetings in order and ends with AIPC', async () =>
 test('a question goes from ask to solved', async () => {
   const { p, ref } = await answered();
   const page = (await p.get('/questions/' + ref)).body;
-  assert.match(page, /Read your agreement first/); assert.match(page, /Did this solve your problem/);
+  assert.match(page, /Read your agreement first/); assert.match(page, /Did this guidance help you/);
   const mail = await db.q(`SELECT * FROM emails WHERE to_email='person@demo.test' AND subject LIKE $1 ORDER BY id`, [`%${ref}%`]);
   assert.deepEqual(mail.map((m: any) => m.subject.split(' (')[0]), ['We received your question', `A professional is working on ${ref}`, 'Your answer is ready']);
   const other = new Person(), link = new URL(mail.at(-1).link).pathname;

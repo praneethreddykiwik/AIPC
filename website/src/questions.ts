@@ -57,7 +57,7 @@ export async function ask(db: Db, a: Ask) {
       await agree(t, a.email, 'Shown to members', shareWording, ref);
     }
     await log(t, q.id, null, 'received', `Sent to the ${c.name} team`, true);
-    await sendEmail(t, a.email, `We received your question (${ref})`, `Hello ${a.name},\n\nThank you for asking AIPC. Your reference is ${ref}.\n\nThe ${c.name} team will pass your question to the right professional. Another professional reviews every answer before we send it. We will email you when it is ready.\n\nIf you are in danger, call 112 now. Do not wait for our reply.`, openLink(ref), 'See your question');
+    await sendEmail(t, a.email, `We received your question (${ref})`, `Hello ${a.name},\n\nThank you for trusting us with your concern. Your reference is ${ref}.\n\nThe ${c.name} team will find the right professional for you. A second professional reviews every answer before we send it. We will email you as soon as it is ready.\n\nIf you are in danger, call 112 now. Do not wait for our reply.`, openLink(ref), 'See your question');
     await tellHeads(t, c.id, `New question ${ref}${q.urgent ? ' (may be urgent)' : ''}`, `A new question is waiting for the ${c.name} team.`, ref);
     return q;
   });
@@ -93,7 +93,7 @@ export async function delegate(db: Db, u: User, q: Row, expertId: number, note: 
     await log(t, q.id, u.id, 'delegated', `Passed to ${self ? u.name : e!.name}`);
     await log(t, q.id, u.id, 'with_expert', 'A professional is working on your answer', true);
     if (!quiet) await sendEmail(t, self ? u.email : e!.email, `Question ${q.ref} is yours to answer`, `The ${q.chapter} team passed you a question.${note ? `\n\nNote: ${note}` : ''}`, '/team/answers/' + q.ref, 'Write the answer');
-    await sendEmail(t, q.email, `A professional is working on ${q.ref}`, `Hello ${q.name},\n\nYour question is now with a professional who knows this subject.`, openLink(q.ref), 'See your question');
+    await sendEmail(t, q.email, `A professional is working on ${q.ref}`, `Hello ${q.name},\n\nYour question is now with a professional who understands this subject. We will write to you as soon as your answer is ready.`, openLink(q.ref), 'See your question');
   });
 }
 
@@ -125,7 +125,7 @@ export async function cannotHelp(db: Db, u: User, q: Row, body: string) {
     if (!await t.one(`UPDATE questions SET status='closed', updated_at=now() WHERE id=$1 AND status='new' RETURNING id`, [q.id])) throw gone();
     await t.q(`INSERT INTO messages(question_id,side,kind,body) VALUES($1,'aipc','cannot',$2)`, [q.id, body]);
     await log(t, q.id, u.id, 'closed', 'AIPC could not help with this one', true);
-    await sendEmail(t, q.email, `About your question ${q.ref}`, `Hello ${q.name},\n\nWe cannot help with this question. We have written down where you can go instead.`, openLink(q.ref), 'Read our reply');
+    await sendEmail(t, q.email, `About your question ${q.ref}`, `Hello ${q.name},\n\nWe are sorry that we are unable to help with this question ourselves. We have noted where you can find the right support.`, openLink(q.ref), 'Read our reply');
   });
 }
 
@@ -230,7 +230,7 @@ export async function review(db: Db, u: User, q: Row, ok: boolean, ticked: numbe
     if (ok) {
       await t.q(`INSERT INTO messages(question_id,side,kind,body,sources) VALUES($1,'aipc','answer',$2,$3)`, [q.id, a.body, a.sources]);
       await log(t, q.id, u.id, 'approved', 'Checked by a second person');
-      await sendEmail(t, q.email, `Your answer is ready (${q.ref})`, `Hello ${q.name},\n\nA professional has answered your question and a second person has checked it. Please read it, then tell us if it solved your problem.`, openLink(q.ref), 'Read your answer');
+      await sendEmail(t, q.email, `Your answer is ready (${q.ref})`, `Hello ${q.name},\n\nA professional has answered your question and a second person has checked it. Please read it when you have a moment, and tell us whether it helped you.`, openLink(q.ref), 'Read your answer');
     } else {
       await log(t, q.id, u.id, 'sent_back', note);
       const e = await t.one(`SELECT email FROM users WHERE id=$1`, [a.author_id]);
@@ -265,7 +265,7 @@ export async function needMore(db: Db, q: Row, body: string) {
   const free = !soundsUrgent(body) && !await isMember(db, q.email);
   await db.tx(async t => {
     const r = await t.one(`UPDATE questions SET status='new', expert_id=NULL, bundle_id=NULL, follow_ups=follow_ups+1, urgent=urgent OR $4, due_at=now()+make_interval(hours=>$2), updated_at=now() WHERE id=$1 AND status IN('answered','solved') AND ($3::int IS NULL OR follow_ups<$3) RETURNING id`, [q.id, rules.hoursToAssign, free ? rules.followUpsFree : null, soundsUrgent(body)]);
-    if (!r) throw new Oops('You have used your free follow-up for this question. See the other choices on this page.', 409);
+    if (!r) throw new Oops('You have used the follow-up included with this question. Please see the other options on this page.', 409);
     await t.q(`INSERT INTO messages(question_id,side,kind,body) VALUES($1,'visitor','followup',$2)`, [q.id, body]);
     await log(t, q.id, null, 'reopened', `Back with the ${q.chapter} team`, true);
     await tellHeads(t, q.chapter_id, `${q.ref} needs more help`, 'The visitor replied to the answer. The full history is in the question.', q.ref);

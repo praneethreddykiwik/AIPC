@@ -41,7 +41,7 @@ test('the community sees a new question without private details, unless it is pr
   const kept = await send(undefined, { private: '1' }); assert.equal(await talk(kept.ref), undefined);
   const urgent = await send(undefined, { body: 'My husband hits me and I am afraid tonight.', safe: '1' }); assert.equal(await talk(urgent.ref), undefined);
 });
-test('after sending, the page says who has the question and when to expect a reply', async () => { const p = new Person(), r = await p.post('/ask', Q); assert.match((await p.get(r.headers.location)).body, /gone to our expert team, and we aim to reply in about \d+ days/) });
+test('after sending, the page says who has the question and when to expect a reply', async () => { const p = new Person(), r = await p.post('/ask', Q); assert.match((await p.get(r.headers.location)).body, /now with our expert team, and we aim to reply within about \d+ days/) });
 test('donations are a test page only', async () => { const p = new Person(); assert.match((await p.get('/donate')).body, /This is a test page/); assert.match((await p.post('/donate', { amount: '500' })).body, /No money was taken/); assert.equal((await p.post('/donate', { amount: '7' })).statusCode, 400); void app });
 
 const chat = (p: Person, turns: any[], over = {}) => app.inject({ method: 'POST', url: '/api/help', headers: { host: 'site.test', origin: 'http://site.test', cookie: Object.entries(p.jar).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('; ') }, payload: { kind: 'signin', topic: 'I did not get my code', turns, ...over } });
@@ -72,5 +72,10 @@ test('danger, ID numbers and empty messages never reach Groq', async () => groq(
   for (const t of [[{ me: true, text: 'My card is 4111 1111 1111 1111' }], [{ me: true, text: ' ' }], [{ me: false, text: 'x' }], 'x']) assert.equal((await chat(p, t as any)).statusCode, 400);
   assert.equal(sent.length, 0);
 }));
-test('when Groq fails, the chat offers our team', async () => { for (const bad of [401, 429, 500, '', new Error('timeout')]) await groq(bad, async () => { const r = await chat(new Person(), [{ me: true, text: 'No code came' }]); assert.equal(r.statusCode, 503); assert.match(JSON.parse(r.body).error, /Our team can help/) }) });
+test('when Groq fails, the chat offers our team', async () => { for (const bad of [401, 429, 500, '', new Error('timeout')]) await groq(bad, async () => { const r = await chat(new Person(), [{ me: true, text: 'No code came' }]); assert.equal(r.statusCode, 503); assert.match(JSON.parse(r.body).error, /Our team will be glad to help/) }) });
 test('replies are cleaned to plain words', () => { assert.deepEqual(tidy('**Go** to [sign in](/signin).\n1. Try `/signin/backup`'), { text: 'Go to sign in “Sign in”.\n1. Try “Use a backup code”', links: ['/signin', '/signin/backup'] }) });
+test('AIPC asked us never to use the word "free" on the website', async () => {
+  const p = new Person(), asha = await as('asha');
+  for (const [who, urls] of [[p, ['/', '/about', '/story', '/ask', '/join', '/donate', '/contact', '/help', '/schemes', '/outside-help', '/companies', '/updates', '/gallery', '/leaders', '/chapters', '/professions', '/professions/lawyer', '/policy', '/learn', '/support', '/complaints', '/respect', '/signin', '/search?q=rent', '/help/papers-you-may-need-for-gst-registration', '/help/your-landlord-will-not-return-your-deposit']], [asha, ['/profile', '/account', '/account/questions', '/account/roles', '/account/events', '/account/verification']]] as const)
+    for (const u of urls) { const r = await who.get(u); assert.equal(r.statusCode, 200, u); assert.doesNotMatch(r.body.replace(/<(script|style)[\s\S]*?<\/\1>|<[^>]+>/g, ' '), /\bfree\b/i, u) }
+});

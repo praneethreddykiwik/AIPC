@@ -1,5 +1,6 @@
 import { realPhotos } from './real-photos.ts';
 import { realEvents } from './real-events.ts';
+import { newWords } from './new-words.ts';
 import { phaseThree } from './seed-phase3.ts';
 import { teluguGuides } from './seed-te.ts';
 import { readFile } from 'node:fs/promises';
@@ -42,7 +43,7 @@ export async function seed(db: Db) {
   await db.q(`DELETE FROM sessions`);
 
   const guides = [
-    ['Starting a home business in Telangana', 'business', 'What to write down, who to ask and which free registration to look at first.', `You can often start small from home. Rules depend on what you do, your building and your local office.
+    ['Starting a home business in Telangana', 'business', 'What to write down, who to ask and which registration to look at first.', `You can often start small from home. Rules depend on what you do, your building and your local office.
 
 ## Before you start
 
@@ -51,9 +52,9 @@ export async function seed(db: Db) {
 3. Look at the trade licence page of your local body. Ask the office in writing if your work is not listed.
 4. Keep business money and personal money apart from the first day.
 
-## Free registration for small businesses
+## Registration for small businesses
 
-Udyam is the government registration for small businesses. It is free on the official website. You do not need to pay an agent.`, `Udyam registration https://udyamregistration.gov.in\nGreater Hyderabad Municipal Corporation https://www.ghmc.gov.in`],
+Udyam is the government registration for small businesses. There is no charge on the official website. You do not need to pay an agent.`, `Udyam registration https://udyamregistration.gov.in\nGreater Hyderabad Municipal Corporation https://www.ghmc.gov.in`],
     ['Papers you may need for GST registration', 'tax', 'How to find out if you must register, and what to keep ready.', `Not every business has to register for GST. The limit depends on your state, on whether you sell goods or services, and on how you sell.
 
 ## Check first
@@ -69,7 +70,7 @@ Udyam is the government registration for small businesses. It is free on the off
 - Bank account details
 - Photo of the owner
 
-Check the current limits and the full list on the official portal before you apply. Registration on the portal is free.`, `GST portal https://www.gst.gov.in`],
+Check the current limits and the full list on the official portal before you apply. There is no charge to register on the portal.`, `GST portal https://www.gst.gov.in`],
     ['What to check before you sign a rental agreement', 'law', 'Seven things to read, and what to keep, before you hand over a deposit.', `Read the whole agreement before you pay anything.
 
 1. The names and addresses of both sides
@@ -90,7 +91,7 @@ Pay the deposit by bank transfer. Take dated photos of every room on the day you
 3. If they say there is damage, ask for photos and bills.
 4. If they still do not pay, ask a lawyer about a legal notice.
 
-If you cannot pay for a lawyer, you may be able to get free legal aid. Call 15100 or ask your District Legal Services Authority.`, `National Legal Services Authority https://nalsa.gov.in`],
+If you cannot pay for a lawyer, you may qualify for legal aid at no charge. Call 15100 or ask your District Legal Services Authority.`, `National Legal Services Authority https://nalsa.gov.in`],
     ['Read this before you leave your job', 'work', 'Notice period, last salary, provident fund and the letters to ask for.', `Look at your appointment letter first. It usually says how much notice you must give.
 
 ## Ask your employer for
@@ -106,7 +107,7 @@ You can move your provident fund to your new job instead of taking it out. Check
   for (const [t, s, sum, body, src] of guides) await db.q(`INSERT INTO guides(slug,title,subject,summary,body,sources,published) VALUES($1,$2,$3,$4,$5,$6,true)`, [t.toLowerCase().replace(/[^a-z0-9]+/g, '-'), t, s, sum, body, src]);
 
   const at = (days: number, hourUtc: number, min = 30) => { const d = new Date(Date.now() + days * 864e5); d.setUTCHours(hourUtc, min, 0, 0); return d.toISOString() };
-  await db.q(`INSERT INTO posts(kind,title,body,place,starts_at,chapter_id,published) VALUES('event','Starting a small business: open session','Bring your questions about licences, money and first customers. Free and open to everyone.','[Venue to come], Hyderabad',$1,$3,true),('event','Rental agreements: questions and answers','A lawyer explains what to read before you sign. Free and open to everyone.','Online. [Link to come]',$2,$3,true),('update','[Sample] We are starting with Telangana','People anywhere in India can ask. Local teams open first in Telangana. Other states use the national team until their own team is ready.','',NULL,NULL,true)`, [at(18, 5), at(25, 10), cid.hyderabad]);
+  await db.q(`INSERT INTO posts(kind,title,body,place,starts_at,chapter_id,published) VALUES('event','Starting a small business: open session','Bring your questions about licences, finance and finding your first customers. Open to everyone.','[Venue to come], Hyderabad',$1,$3,true),('event','Rental agreements: questions and answers','A lawyer explains what to read before you sign. Open to everyone.','Online. [Link to come]',$2,$3,true),('update','[Sample] We are starting with Telangana','People anywhere in India can ask. Local teams open first in Telangana. Other states use the national team until their own team is ready.','',NULL,NULL,true)`, [at(18, 5), at(25, 10), cid.hyderabad]);
 
   // Three sample questions at different stages, made through the same rules as real ones.
   const mk = (name: string, body: string, subject: string, reuse = false) => ask(db, { name, email: name.toLowerCase().replace(/\W/g, '') + '@demo.test', phone: '9000000000', body, subject, state: 'Telangana', district: 'Hyderabad', language: 'English', reuse });
@@ -134,7 +135,7 @@ async function newPictures(db: Db) {
 }
 
 /** Samples for features added later. Runs once, and leaves everything else as it is. */
-export async function more(db: Db) { await first(db); await team(db); await phaseTwo(db); await phaseThree(db); await realEvents(db); await realPhotos(db); await oneRoleEach(db) }
+export async function more(db: Db) { await first(db); await team(db); await phaseTwo(db); await phaseThree(db); await realEvents(db); await newWords(db); await realPhotos(db); await oneRoleEach(db) }
 /**
  * One clear role for each demo person. Ravi is the member, Priya leads the Hyderabad chapter, Sana leads the state and the nation,
  * and the chairman has a view of his own. The two people change places, with everything sent to them, so no account is lost.

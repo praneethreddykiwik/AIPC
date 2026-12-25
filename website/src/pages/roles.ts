@@ -60,8 +60,8 @@ export async function waitingRoles(db: Q, u: User): Promise<Raw> {
 
 /** The stages, from a visitor to an admin. Each one is given separately, and none can be bought. */
 const stages: { name: string; how: string; can: string[] }[] = [
-  { name: 'Visitor', how: 'Nothing to do. No account needed.', can: ['Read every guide, lesson and policy topic', 'Ask a question for free and follow it with a private link', 'See the list of outside help'] },
-  { name: 'Signed in', how: 'Sign in with your email. It is free.', can: ['See all your questions in one place', 'Let members see one of your questions, without your name', 'Sign up for events and keep your place in lessons', 'Apply to be a verified member, or ask for a team role'] },
+  { name: 'Visitor', how: 'Nothing to do. No account needed.', can: ['Read every guide, lesson and policy topic', 'Ask a question and follow it with a private link', 'See the list of outside help'] },
+  { name: 'Signed in', how: 'Sign in with your email.', can: ['See all your questions in one place', 'Let members see one of your questions, without your name', 'Sign up for events and keep your place in lessons', 'Apply to be a verified member, or ask for a team role'] },
   { name: 'Verified member', how: 'Show proof of your profession. A person checks it. Then pay the membership.', can: ['Read and join member discussions', 'Reply to people who agreed to show their question', 'Find a mentor or become one', 'Send evidence on policy topics, and offer guides or time'] },
   { name: 'Team role', how: 'The office team gives it, or you ask below. Membership is not needed and is not enough.', can: ['Expert: write answers in one subject', 'Second reviewer: check answers before they are sent', 'Chapter head: pass on the questions of one chapter', 'Verification team: check professionals'] },
   { name: 'Strong role', how: 'Only an admin invites you. It ends within a year.', can: ['Office team: content, people, events and complaints', 'Support team: help with stuck questions and accounts', 'Finance team: match payments and ask for refunds', 'Admin: the control room, settings and strong roles'] },
