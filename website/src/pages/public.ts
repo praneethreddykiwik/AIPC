@@ -10,7 +10,7 @@ import { paper, clock } from '../pictures.ts';
 import { figures, storyBody, stamps } from '../story.ts';
 import { config, subjects, states, professions, languages, rules } from '../config.ts';
 import { Oops, soundsUrgent } from '../questions.ts';
-import { sitePage, sitePages, wordsOf, rank } from '../site.ts';
+import { shownPage as sitePage, sitePages, wordsOf, rank } from '../site.ts';
 import { sendPhoto } from '../media.ts';
 import { sendEmail } from '../email.ts';
 import { has } from '../auth.ts';

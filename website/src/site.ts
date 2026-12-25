@@ -139,3 +139,8 @@ export function rank<R extends Row>(rows: R[], words: string[], fields: (r: R) =
   const weight = [4, 2, 1];
   return rows.map(r => ({ r, n: words.reduce((n, w) => { const s = w.length > 4 ? w.replace(/(ing|es|s)$/, '') : w; return n + fields(r).reduce((k, f, i) => k + (f.toLowerCase().includes(s) ? weight[i] ?? 1 : 0), 0) }, 0) })).filter(x => x.n >= least).sort((a, b) => b.n - a.n).map(x => x.r);
 }
+
+/** Notes to ourselves, such as "[Draft. AIPC must approve this.]", stand alone in a paragraph. Only the office sees them, in the editor. A heading left with nothing under it goes too. */
+export const withoutNotes = (body: string) => body.split(/\n{2,}/).filter(x => !/^\s*\[[^\]]+\]\s*$/.test(x)).filter((x, i, all) => !/^## [^\n]*$/.test(x.trim()) || (all[i + 1] !== undefined && !/^## /.test(all[i + 1].trim()))).join('\n\n');
+/** A site page as visitors see it. */
+export async function shownPage(db: Q, slug: string): Promise<Row> { const p = await sitePage(db, slug); return { ...p, body: withoutNotes(p.body) } }

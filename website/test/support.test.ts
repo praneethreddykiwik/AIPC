@@ -79,3 +79,9 @@ test('AIPC asked us never to use the word "free" on the website', async () => {
   for (const [who, urls] of [[p, ['/', '/about', '/story', '/ask', '/join', '/donate', '/contact', '/help', '/schemes', '/outside-help', '/companies', '/updates', '/gallery', '/leaders', '/chapters', '/professions', '/professions/lawyer', '/policy', '/learn', '/support', '/complaints', '/respect', '/signin', '/search?q=rent', '/help/papers-you-may-need-for-gst-registration', '/help/your-landlord-will-not-return-your-deposit']], [asha, ['/profile', '/account', '/account/questions', '/account/roles', '/account/events', '/account/verification']]] as const)
     for (const u of urls) { const r = await who.get(u); assert.equal(r.statusCode, 200, u); assert.doesNotMatch(r.body.replace(/<(script|style)[\s\S]*?<\/\1>|<[^>]+>/g, ' '), /\bfree\b/i, u) }
 });
+test('visitors do not see our draft notes, and the office still does', async () => {
+  const { withoutNotes } = await import('../src/site.ts'), p = new Person(), text = (b: string) => b.replace(/<[^>]+>/g, ' ');
+  assert.equal(withoutNotes('One.\n\n## Empty\n\n[Rules to come.]\n\n## Kept\n\n[A link](/a)\n\n[Draft.]'), 'One.\n\n## Kept\n\n[A link](/a)');
+  for (const u of ['/about', '/privacy', '/terms', '/respect', '/accessibility', '/contact', '/leaders', '/', '/search?q=draft']) assert.doesNotMatch(text((await p.get(u)).body), /\[(Draft|Refund)/, u);
+  assert.match((await (await as('kiran')).get('/office/pages/terms')).body, /\[Draft\./);
+});
