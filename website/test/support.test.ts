@@ -11,7 +11,7 @@ test('support: anyone gets a ticket number, and the team answers by email', asyn
   const r = await p.post('/support', { ...T, chat: '1' }), { ref } = JSON.parse(r.body); assert.match(ref, /^T-DEMO-\d+$/); assert.equal((await mail(T.email, '%' + ref)).length, 1); assert.equal((await mail('dev@demo.test', `%${ref}%`)).length, 1);
   assert.match((await p.post('/support', T)).body, /T-DEMO-\d+/, 'works without scripts');
   for (const bad of [{ kind: '__proto__' }, { email: 'x' }, { body: 'short' }, { body: 'My card is 4111 1111 1111 1111 please help' }, { body: 'My husband hits me and I am afraid' }]) { const x = await p.post('/support', { ...T, ...bad, chat: '1' }); assert.equal(x.statusCode, 400); assert.ok(JSON.parse(x.body).error) }
-  const dev = await as('dev'), t = await db.one(`SELECT id FROM tickets WHERE ref=$1`, [ref]); assert.match((await dev.get('/office/tickets?kind=payment')).body, new RegExp(ref)); assert.equal((await (await as('ravi')).post('/office/tickets/' + t.id, { reply: 'Hello there' })).statusCode, 403);
+  const dev = await as('dev'), t = await db.one(`SELECT id FROM tickets WHERE ref=$1`, [ref]); assert.match((await dev.get('/office/tickets?kind=payment')).body, new RegExp(ref)); assert.equal((await (await as('priya')).post('/office/tickets/' + t.id, { reply: 'Hello there' })).statusCode, 403);
   assert.equal((await dev.post('/office/tickets/' + t.id, { reply: 'We are checking it.', do: 'keep' })).statusCode, 303); assert.equal((await dev.post('/office/tickets/' + t.id, { reply: 'It is refunded.', do: 'close' })).statusCode, 303); assert.equal((await dev.post('/office/tickets/' + t.id, { reply: 'Once more.' })).statusCode, 409);
   assert.equal((await mail(T.email, `Our reply%${ref}`)).length, 2); assert.match((await dev.get('/office/tickets?show=done')).body, new RegExp(ref));
 });
@@ -22,7 +22,7 @@ test('a non-member can send two questions in 30 days, a member has no limit, and
     const p = new Person(), f = { email: 'limit@demo.test' }; await send(p, f); await send(p, f);
     const r = await p.post('/ask', { ...Q, ...f }); assert.equal(r.statusCode, 400); assert.match(r.body, /You can send 2 questions in 30 days/); assert.match(r.body, /My landlord wants me/, 'the text is kept');
     await send(p, { ...f, body: 'My husband hits me and I am afraid tonight.', safe: '1' });
-    const priya = await as('priya'); for (let i = 0; i < 3; i++) await send(priya, { email: 'priya@demo.test' });
+    const ravi = await as('ravi'); for (let i = 0; i < 3; i++) await send(ravi, { email: 'ravi@demo.test' });
   } finally { rules.questionsFree = 0 }
 });
 test('a signed-in person is not asked for contact details again', async () => {
@@ -32,9 +32,9 @@ test('a signed-in person is not asked for contact details again', async () => {
 test('the community sees a new question without private details, unless it is private or urgent', async () => {
   const p = new Person(), body = 'I am Zubeda Unique and my landlord wants me to leave. Call 9876543210 or zubeda@demo.test.', { ref } = await send(p, { name: 'Zubeda Unique', email: 'zubeda@demo.test', body });
   const talk = (r: string) => db.one(`SELECT t.* FROM talks t JOIN questions q ON q.id=t.question_id WHERE q.ref=$1`, [r]), t = await talk(ref); assert.equal(t.author_id, null); for (const x of ['Zubeda', '9876543210', 'zubeda@']) assert.ok(!(t.title + t.body).includes(x), x);
-  const priya = await as('priya'), at = '/members/' + t.id, seen = (await priya.get(at)).body; assert.match(seen, /The person who asked/); for (const x of ['Zubeda', ref]) assert.ok(!seen.includes(x)); assert.match((await priya.get('/members')).body, new RegExp(`/members/${t.id}"`));
-  for (const x of ['Read your agreement first.', 'Keep every receipt.']) assert.equal((await priya.post(at, { body: x })).statusCode, 303); assert.equal((await mail('zubeda@demo.test', 'A member replied%')).length, 1, 'one email an hour at most');
-  const mine = (await p.get('/questions/' + ref)).body; assert.match(mine, /Keep every receipt/); assert.equal((await p.post(`/questions/${ref}/members/reply`, { body: 'Thank you both.' })).statusCode, 303); assert.match((await priya.get(at)).body, /Thank you both/);
+  const ravi = await as('ravi'), at = '/members/' + t.id, seen = (await ravi.get(at)).body; assert.match(seen, /The person who asked/); for (const x of ['Zubeda', ref]) assert.ok(!seen.includes(x)); assert.match((await ravi.get('/members')).body, new RegExp(`/members/${t.id}"`));
+  for (const x of ['Read your agreement first.', 'Keep every receipt.']) assert.equal((await ravi.post(at, { body: x })).statusCode, 303); assert.equal((await mail('zubeda@demo.test', 'A member replied%')).length, 1, 'one email an hour at most');
+  const mine = (await p.get('/questions/' + ref)).body; assert.match(mine, /Keep every receipt/); assert.equal((await p.post(`/questions/${ref}/members/reply`, { body: 'Thank you both.' })).statusCode, 303); assert.match((await ravi.get(at)).body, /Thank you both/);
   assert.equal((await new Person().get('/questions/' + ref)).statusCode, 404); assert.equal((await new Person().post(`/questions/${ref}/members/stop`)).statusCode, 404);
   // The office can hide a topic that has no account behind it.
   const kiran = await as('kiran'); assert.equal((await kiran.post('/office/talks/' + t.id, { do: 'hide', why: 'It shows where the person lives' })).statusCode, 303); assert.equal((await mail('zubeda@demo.test', 'We hid%')).length, 1);
@@ -51,6 +51,12 @@ const groq = async (reply: any, run: (sent: any[]) => Promise<void>) => {
   globalThis.fetch = (async (url: any, o: any) => { sent.push({ url: String(url), key: o.headers.Authorization, ...JSON.parse(o.body) }); if (reply instanceof Error) throw reply; return typeof reply === 'number' ? new Response('{}', { status: reply }) : Response.json({ choices: [{ message: { content: reply } }] }) }) as any;
   try { await run(sent) } finally { globalThis.fetch = real; console.error = say; config.groqKey = '' }
 };
+test('the chat replies in the language the person types', async () => groq('Open /\u200Baccount/verification now.', async sent => {
+  const p = new Person(), r = JSON.parse((await chat(p, [{ me: true, text: 'No code came' }, { me: false, text: 'Hello' }, { me: true, text: 'కోడ్ రాలేదు' }])).body);
+  assert.match(sent[0].messages[0].content, /Reply in Telugu/); assert.deepEqual(r.links.map((x: any) => x.url), ['/account/verification'], 'hidden characters do not break a link');
+  await chat(p, [{ me: true, text: 'कोड नहीं आया' }]); assert.match(sent[1].messages[0].content, /Reply in Hindi/);
+  await chat(p, [{ me: true, text: 'No code came' }]); assert.match(sent[2].messages[0].content, /Reply in the language the person writes in/);
+}));
 test('no page names the AI company', async () => { const p = new Person(); for (const u of ['/support/steps', '/privacy', '/support', '/']) { const r = await p.get(u); assert.equal(r.statusCode, 200, u); assert.doesNotMatch(r.body, /groq/i, u) } });
 test('every focus area turns to its own photo', async () => { const p = new Person(), l = [...(await p.get('/')).body.matchAll(/src="(\/static\/fields\/[^"]+)"/g)].map(m => m[1]); assert.equal(new Set(l).size, 18); for (const u of l) assert.equal((await p.get(u)).statusCode, 200, u) });
 test('the chat works without a Groq key and says so', async () => { const p = new Person(); assert.equal(JSON.parse((await p.get('/support/steps')).body).ai, false); assert.equal((await chat(p, [{ me: true, text: 'No code came' }])).statusCode, 503) });

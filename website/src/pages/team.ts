@@ -189,7 +189,7 @@ ${a.status === 'sent' && no ? h`<div class="card"><h2>A colleague decides this o
 
   // Totals only. Never names or question text.
   const report = async (c: C) => {
-    const u = need(c, 'reports'), all = ['office', 'leader', 'support', 'admin'].some(x => has(u, x)), days = [1, 7, 30, 365].includes(Number((c.req.query as any).days)) ? Number((c.req.query as any).days) : 7;
+    const u = need(c, 'reports'), all = ['office', 'leader', 'chairman', 'support', 'admin'].some(x => has(u, x)), days = [1, 7, 30, 365].includes(Number((c.req.query as any).days)) ? Number((c.req.query as any).days) : 7;
     return { ...await totals(c.db, all, headOf(u), days), days, all, u };
   };
   app.post('/team/reports', async (c, b) => { const u = need(c, 'reports'); await c.db.q(`UPDATE users SET report=$2 WHERE id=$1`, [u.id, often[b.every] ? b.every : '']); return back(c, '/team/reports', 'saved') });

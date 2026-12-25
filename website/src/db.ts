@@ -171,7 +171,7 @@ CREATE INDEX IF NOT EXISTS consents_email ON consents(email);
 CREATE TABLE IF NOT EXISTS backup_codes(id serial PRIMARY KEY, user_id int NOT NULL REFERENCES users ON DELETE CASCADE, hash text NOT NULL, used_at timestamptz);
 CREATE TABLE IF NOT EXISTS files(key text PRIMARY KEY, kind text NOT NULL CHECK(kind IN('photo','proof')), type text NOT NULL, data bytea NOT NULL, created_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE IF NOT EXISTS marks(key text PRIMARY KEY);
-ALTER TABLE grants DROP CONSTRAINT IF EXISTS grants_role_check, ADD CONSTRAINT grants_role_check CHECK(role IN('head','expert','reviewer','verifier','office','leader','support','admin','finance'));
+ALTER TABLE grants DROP CONSTRAINT IF EXISTS grants_role_check, ADD CONSTRAINT grants_role_check CHECK(role IN('head','expert','reviewer','verifier','office','leader','support','admin','finance','chairman'));
 ALTER TABLE chapters DROP CONSTRAINT IF EXISTS chapters_level_check, ADD CONSTRAINT chapters_level_check CHECK(level IN('mandal','district','subject','state','national')), ADD COLUMN IF NOT EXISTS mandal text NOT NULL DEFAULT '';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS totp text NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS totp_step int NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS paused_at timestamptz, ADD COLUMN IF NOT EXISTS whatsapp bool NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS report text NOT NULL DEFAULT '';
 ALTER TABLE sessions ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now(), ADD COLUMN IF NOT EXISTS strong_at timestamptz;

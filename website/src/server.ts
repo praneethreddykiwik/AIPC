@@ -1,6 +1,7 @@
 import { config } from './config.ts';
 import { openDb } from './db.ts';
 import { seed, more } from './seed.ts';
+import { activity } from './seed-activity.ts';
 import { build } from './app.ts';
 import { escalate, upkeep } from './questions.ts';
 import { loadSettings } from './settings.ts';
@@ -17,6 +18,7 @@ const db = await openDb();
 if (config.demo) {
   if (await seed(db)) console.log('Sample people, guides and questions added.');
   await more(db);
+  await activity(db);
 } else {
   // Sample people can be signed in by anyone in demo mode, so they must never reach the real site.
   if (await db.one(`SELECT 1 FROM users WHERE demo_note<>'' LIMIT 1`)) stop('This database holds demo people. Use a new DATABASE_SCHEMA, such as aipc_live, for the real site.');

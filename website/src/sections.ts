@@ -9,7 +9,7 @@ export const mediaPhoto = (m: Row) => m.photo.startsWith('/static/') ? asset(m.p
 /** The opening words of a longer message, cut at a word. */
 export const short = (s: string) => { const p = s.split(/\n/)[0]; return p.length > 200 ? p.slice(0, 197).replace(/\s+\S*$/, '') + '…' : p };
 /** The chairman's photo: the one the office uploaded, or else the portrait supplied with the design study. */
-export const chairPhoto = (ch: Row, cls = 'small') => h`<img class="ph ${cls}" src="${ch.photo ? `/chairman/photo?v=${ch.id}` : '/static/art/chairman.webp'}" alt="${ch.title}" width="680" height="726">`;
+export const chairPhoto = (ch: Row, cls = 'small') => h`<img class="ph ${cls}" src="${ch.photo ? `/chairman/photo?v=${ch.id}` : '/static/art/chairman-card.webp'}" alt="${ch.title}" width="680" height="726">`;
 
 /** The four-step rings that fill up one by one. */
 const ring = (r: number, c: string) => h`<circle cx="270" cy="270" r="${r}" fill="none" stroke="#E6E6DA" stroke-width="26"/><circle class="arc" cx="270" cy="270" r="${r}" stroke="${c}" pathLength="1" stroke-dasharray="1 2"/>`;

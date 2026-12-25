@@ -15,9 +15,9 @@ test('every private page is closed to visitors and to people without the right',
   const { ref } = await send(), pages: Record<string, string[]> = {
     '/admin': ['nisha', 'dev'], '/admin/threads': ['nisha', 'dev'], ['/admin/threads/' + ref]: ['nisha', 'dev'], '/admin/work': ['nisha', 'dev'], '/admin/accounts': ['nisha', 'dev'], '/admin/responses': ['nisha'], '/admin/members': ['nisha'], '/admin/mail': ['nisha', 'dev'], '/admin/openings': ['nisha'], '/admin/settings': ['nisha'],
     '/office/people': ['nisha', 'kiran'], '/office/access': ['nisha', 'kiran'], '/office/content': ['nisha', 'kiran'], '/office/chapters': ['nisha', 'kiran'], '/office/talks': ['nisha', 'kiran'], '/office/activity': ['nisha', 'kiran'], '/office/complaints': ['nisha', 'kiran', 'dev'], '/office/tickets': ['nisha', 'kiran', 'dev'],
-    '/team/inbox': ['ravi', 'sana'], '/team/similar': ['ravi', 'sana'], '/team/answers': ['ravi', 'sana', 'meera', 'arjun'], '/team/review': ['farhan'], '/team/verify': ['latha', 'imran'], '/members': ['priya', 'sana', 'kiran', 'nisha'],
+    '/team/inbox': ['priya', 'sana'], '/team/similar': ['priya', 'sana'], '/team/answers': ['priya', 'sana', 'meera', 'arjun'], '/team/review': ['farhan'], '/team/verify': ['latha', 'imran'], '/members': ['ravi', 'sana', 'kiran', 'nisha'],
   };
-  const names = ['nisha', 'dev', 'kiran', 'ravi', 'sana', 'meera', 'arjun', 'farhan', 'latha', 'imran', 'priya', 'asha'], anon = new Person();
+  const names = ['nisha', 'dev', 'kiran', 'priya', 'sana', 'meera', 'arjun', 'farhan', 'latha', 'imran', 'ravi', 'asha'], anon = new Person();
   for (const u of Object.keys(pages)) assert.match((await anon.get(u)).headers.location, /^\/signin/, u);
   for (const n of names) { const p = await as(n); for (const [u, ok] of Object.entries(pages)) assert.equal((await p.get(u)).statusCode, ok.includes(n) ? 200 : 403, `${n} ${u}`) }
 });
@@ -50,18 +50,18 @@ test('a thread stays closed until someone gives a reason, for one hour, and it i
   await db.q(`UPDATE openings SET ends_at=now()-interval '1 minute'`); shut((await dev.get(u)).body);
 });
 test('the team never sees numbers or addresses typed into a question', async () => {
-  const s = await send(undefined, { body: secretText + ' Or write to me@mail.test.' }), b = (await (await as('ravi')).get('/team/inbox/' + s.ref)).body;
+  const s = await send(undefined, { body: secretText + ' Or write to me@mail.test.' }), b = (await (await as('priya')).get('/team/inbox/' + s.ref)).body;
   assert.doesNotMatch(b.slice(b.indexOf('class="log')), /98765 12345|me@mail\.test/); assert.match(b, /\[phone hidden\]/);
 });
 test('support: the visitor asks for help, gets a reply, and the thread moves on', async () => {
-  const s = await send(), dev = await as('dev'), ravi = await as('ravi'), arjun = await as('arjun'), u = '/admin/threads/' + s.ref; await clear();
+  const s = await send(), dev = await as('dev'), priya = await as('priya'), arjun = await as('arjun'), u = '/admin/threads/' + s.ref; await clear();
   await s.p.post(`/questions/${s.ref}/support`, { body: 'I chose the wrong subject.' }); await s.p.post(`/questions/${s.ref}/support`, { body: 'Can you change it please?' });
   assert.equal((await mail('dev@demo.test')).length, 1, 'one email for one request'); assert.match((await dev.get('/admin/threads?show=help')).body, new RegExp(s.ref));
   await dev.post(u + '/write', { body: 'We have told the team. You do not need to do anything.' }); assert.match((await s.p.get('/questions/' + s.ref)).body, /A message from the support team[\s\S]*We have told the team/); assert.doesNotMatch((await dev.get('/admin/threads?show=help')).body, new RegExp(s.ref));
-  await dev.post(u + '/note', { body: 'Visitor prefers mornings' }); assert.match((await ravi.get('/team/inbox/' + s.ref)).body, /Visitor prefers mornings/); assert.doesNotMatch((await s.p.get('/questions/' + s.ref)).body, /prefers mornings/);
-  await clear(); assert.equal((await dev.post(u + '/nudge')).statusCode, 303); assert.equal((await mail('ravi@demo.test')).length, 1); assert.equal((await dev.post(u + '/nudge')).statusCode, 400, 'once an hour');
+  await dev.post(u + '/note', { body: 'Visitor prefers mornings' }); assert.match((await priya.get('/team/inbox/' + s.ref)).body, /Visitor prefers mornings/); assert.doesNotMatch((await s.p.get('/questions/' + s.ref)).body, /prefers mornings/);
+  await clear(); assert.equal((await dev.post(u + '/nudge')).statusCode, 303); assert.equal((await mail('priya@demo.test')).length, 1); assert.equal((await dev.post(u + '/nudge')).statusCode, 400, 'once an hour');
   assert.equal((await dev.post(u + '/assign', { expert: arjun.id })).statusCode, 303); assert.equal(await status(s.ref), 'assigned'); assert.equal((await dev.post(u + '/assign', { expert: dev.id })).statusCode, 400, 'support does not answer');
-  const nat = await db.one(`SELECT id FROM chapters WHERE slug='national'`); assert.equal((await dev.post(u + '/move', { chapter: nat.id, why: 'Better there' })).statusCode, 303); assert.equal((await ravi.get('/team/inbox/' + s.ref)).statusCode, 403); assert.equal((await arjun.get('/team/answers/' + s.ref)).statusCode, 403);
+  const nat = await db.one(`SELECT id FROM chapters WHERE slug='national'`); assert.equal((await dev.post(u + '/move', { chapter: nat.id, why: 'Better there' })).statusCode, 303); assert.equal((await priya.get('/team/inbox/' + s.ref)).statusCode, 403); assert.equal((await arjun.get('/team/answers/' + s.ref)).statusCode, 403);
   assert.equal((await dev.post(u + '/close', { body: 'no' })).statusCode, 400); await dev.post(u + '/close', { body: 'This is a duplicate of your other question.' }); assert.equal(await status(s.ref), 'closed'); await dev.post(u + '/reopen', { why: 'Closed by mistake' }); assert.equal(await status(s.ref), 'new');
 });
 test('support cannot handle or open its own question', async () => {
@@ -69,7 +69,7 @@ test('support cannot handle or open its own question', async () => {
   for (const [a, f] of [['open', { reason: 'This is my own question' }], ['write', { body: 'Hello to myself' }], ['close', { body: 'Closing my own question now.' }], ['move', { chapter: 5, why: 'x' }]] as const) assert.equal((await dev.post(`/admin/threads/${s.ref}/${a}`, f)).statusCode, 403, a);
 });
 test('pausing an account signs it out, returns its work, and brings the roles back later', async () => {
-  const nisha = await as('nisha'), arjun = await as('arjun'), ravi = await as('ravi'), s = await send(); await ravi.post(`/team/inbox/${s.ref}/delegate`, { expert: arjun.id });
+  const nisha = await as('nisha'), arjun = await as('arjun'), priya = await as('priya'), s = await send(); await priya.post(`/team/inbox/${s.ref}/delegate`, { expert: arjun.id });
   const u = '/admin/accounts/' + arjun.id; assert.equal((await nisha.post(u + '/pause')).statusCode, 400); assert.equal((await nisha.post(`/admin/accounts/${nisha.id}/pause`, { reason: 'Test this' })).statusCode, 400);
   await nisha.post(u + '/pause', { reason: 'Account was shared' }); assert.match((await arjun.get('/team/answers')).headers.location, /signin/); assert.equal(await status(s.ref), 'new'); assert.match((await (await as('arjun')).get('/account')).headers.location, /signin/);
   const p = new Person(); await clear(); await p.post('/signin', { email: 'arjun@demo.test' }); const code = (await mail('arjun@demo.test'))[0].subject.match(/\d{6}/)[0], r = await p.post('/signin/code', { code }); assert.equal(r.statusCode, 400); assert.match(r.body, /account is paused/);
@@ -112,7 +112,7 @@ test('a guide change waits for a second person while the old text stays', async 
 });
 test('private details are found, and ordinary words are left alone', () => {
   assert.equal(redact('Mail a.b@c.in or call +91 98765-43210. PAN ABCDE1234F, card 1234 5678 9012 3456.'), 'Mail [email hidden] or call [phone hidden]. PAN [PAN hidden], card [number hidden].');
-  assert.equal(redact('My name is Ravi Kumar and I live here', []), 'My name is [name hidden] and I live here'); assert.equal(redact('Lakshmi paid Rs 45000 in 2025. This is a problem.', ['Lakshmi Prasad']), '[name hidden] paid Rs 45000 in 2025. This is a problem.');
+  assert.equal(redact('My name is Priya Kumar and I live here', []), 'My name is [name hidden] and I live here'); assert.equal(redact('Lakshmi paid Rs 45000 in 2025. This is a problem.', ['Lakshmi Prasad']), '[name hidden] paid Rs 45000 in 2025. This is a problem.');
 });
 test('similar questions are found, and different ones are not', () => {
   const l = ['My landlord will not return my deposit after I moved out', 'Landlord is not returning deposit, I moved out last month', 'How do I register my shop for GST?', 'landlord refuses to return the deposit money', 'What is the notice period in my job?'].map((text, id) => ({ id, text }));
@@ -120,11 +120,11 @@ test('similar questions are found, and different ones are not', () => {
 });
 test('a group: the head confirms, the expert writes once, and each person gets a checked answer of their own', async () => {
   const people = ['one', 'two', 'three'], qs: { p: Person; ref: string }[] = []; for (const n of people) qs.push(await send(undefined, { email: n + '@demo.test', district: 'Hyderabad', body: `My landlord will not return my deposit after I moved out. Case ${n}.` }));
-  const ravi = await as('ravi'), arjun = await as('arjun'), farhan = await as('farhan'), meera = await as('meera'), refs = qs.map(q => q.ref), team = (await db.one(`SELECT c.slug FROM questions q JOIN chapters c ON c.id=q.chapter_id WHERE ref=$1`, [refs[0]])).slug; assert.equal(team, 'hyderabad');
-  const seen = (await ravi.get('/team/similar')).body; for (const r of refs) assert.ok(seen.includes(`value="${r}"`), r);
-  assert.equal((await ravi.post('/team/similar', { ref: [refs[0]], name: 'Deposit kept', expert: arjun.id })).statusCode, 400); assert.equal((await ravi.post('/team/similar', { ref: refs, name: 'Deposit kept', expert: meera.id })).statusCode, 400, 'the expert must fit the subject');
-  await clear(); assert.equal((await ravi.post('/team/similar', { ref: refs, name: 'Deposit kept', expert: arjun.id })).statusCode, 303); assert.equal((await mail('arjun@demo.test')).length, 1, 'one email for the expert');
-  assert.equal((await ravi.post(`/team/similar/${refs[2]}/out`)).statusCode, 400, 'a reason is needed'); await ravi.post(`/team/similar/${refs[2]}/out`, { why: 'This one is about a shop' });
+  const priya = await as('priya'), arjun = await as('arjun'), farhan = await as('farhan'), meera = await as('meera'), refs = qs.map(q => q.ref), team = (await db.one(`SELECT c.slug FROM questions q JOIN chapters c ON c.id=q.chapter_id WHERE ref=$1`, [refs[0]])).slug; assert.equal(team, 'hyderabad');
+  const seen = (await priya.get('/team/similar')).body; for (const r of refs) assert.ok(seen.includes(`value="${r}"`), r);
+  assert.equal((await priya.post('/team/similar', { ref: [refs[0]], name: 'Deposit kept', expert: arjun.id })).statusCode, 400); assert.equal((await priya.post('/team/similar', { ref: refs, name: 'Deposit kept', expert: meera.id })).statusCode, 400, 'the expert must fit the subject');
+  await clear(); assert.equal((await priya.post('/team/similar', { ref: refs, name: 'Deposit kept', expert: arjun.id })).statusCode, 303); assert.equal((await mail('arjun@demo.test')).length, 1, 'one email for the expert');
+  assert.equal((await priya.post(`/team/similar/${refs[2]}/out`)).statusCode, 400, 'a reason is needed'); await priya.post(`/team/similar/${refs[2]}/out`, { why: 'This one is about a shop' });
   const id = (await db.one(`SELECT bundle_id FROM questions WHERE ref=$1`, [refs[0]])).bundle_id, u = '/team/together/' + id, ids = await db.q(`SELECT id,ref FROM questions WHERE bundle_id=$1 ORDER BY id`, [id]); assert.equal(ids.length, 2); assert.equal((await meera.get(u)).statusCode, 404);
   assert.equal((await arjun.post(u, { body: good, do: 'send', p: ['1'] })).statusCode, 400); assert.equal((await arjun.post(u, { body: good, sources: 'NALSA https://nalsa.gov.in', do: 'send', p: ['1', '2'], ['own_' + ids[0].id]: 'You moved out in May, so start today.' })).statusCode, 303);
   assert.equal(await status(refs[0]), 'review'); assert.equal((await db.q(`SELECT 1 FROM messages m JOIN questions q ON q.id=m.question_id WHERE q.ref=ANY($1) AND kind='answer'`, [refs])).length, 0, 'nothing is sent before the check');
@@ -132,29 +132,29 @@ test('a group: the head confirms, the expert writes once, and each person gets a
   const a = (await qs[0].p.get('/questions/' + refs[0])).body, b = (await qs[1].p.get('/questions/' + refs[1])).body; assert.match(a, /You moved out in May/); assert.doesNotMatch(b, /You moved out in May/); assert.match(b, /Read your agreement first/); assert.equal((await qs[1].p.get('/questions/' + refs[0])).statusCode, 404); assert.equal(await status(refs[2]), 'assigned');
 });
 test('a starting point must be changed before it can be sent', async () => {
-  const s = await send(undefined, { body: 'My landlord will not return my deposit. What can I do?' }), ravi = await as('ravi'), arjun = await as('arjun'); await ravi.post(`/team/inbox/${s.ref}/delegate`, { expert: arjun.id });
+  const s = await send(undefined, { body: 'My landlord will not return my deposit. What can I do?' }), priya = await as('priya'), arjun = await as('arjun'); await priya.post(`/team/inbox/${s.ref}/delegate`, { expert: arjun.id });
   const r = await arjun.post('/team/answers/' + s.ref, { body: '', do: 'start' }), text = r.body.match(/<textarea id="ab"[^>]*>([\s\S]*?)<\/textarea>/)![1]; assert.match(text, /^\[Starting point/); assert.equal((await arjun.post('/team/answers/' + s.ref, { body: text, p: ['1', '2'], do: 'send' })).statusCode, 400); assert.equal(await status(s.ref), 'assigned');
 });
 test('a full expert gets no more questions', async () => {
-  const s = await send(), ravi = await as('ravi'), arjun = await as('arjun'), was = rules.mostOpen; rules.mostOpen = 1; const t = await send();
-  try { const n = (await db.one(`SELECT count(*)::int n FROM questions WHERE expert_id=$1 AND status IN('assigned','waiting')`, [arjun.id])).n; if (!n) await ravi.post(`/team/inbox/${s.ref}/delegate`, { expert: arjun.id }); const r = await ravi.post(`/team/inbox/${t.ref}/delegate`, { expert: arjun.id }); assert.equal(r.statusCode, 400); assert.match(r.body, /already has/) } finally { rules.mostOpen = was }
+  const s = await send(), priya = await as('priya'), arjun = await as('arjun'), was = rules.mostOpen; rules.mostOpen = 1; const t = await send();
+  try { const n = (await db.one(`SELECT count(*)::int n FROM questions WHERE expert_id=$1 AND status IN('assigned','waiting')`, [arjun.id])).n; if (!n) await priya.post(`/team/inbox/${s.ref}/delegate`, { expert: arjun.id }); const r = await priya.post(`/team/inbox/${t.ref}/delegate`, { expert: arjun.id }); assert.equal(r.statusCode, 400); assert.match(r.body, /already has/) } finally { rules.mostOpen = was }
 });
 test('member discussions: members only, no private details, reports, and appeals to someone else', async () => {
-  const priya = await as('priya'), sana = await as('sana'), kiran = await as('kiran'), nisha = await as('nisha'), post = { title: 'How do you price small jobs?', subject: 'business', body: 'I would like to hear how others do this for new customers.' };
-  assert.equal((await priya.post('/members/new', { ...post, body: 'Call my client on 9876543210 to ask him.' })).statusCode, 400); const u = (await priya.post('/members/new', post)).headers.location.split('?')[0], id = Number(u.split('/').pop());
-  await sana.post(u, { body: 'I start from my hours.' }); const reply = (await db.one(`SELECT id FROM talks WHERE parent_id=$1`, [id])).id; assert.match((await priya.get('/members?q=hours')).body, /price small jobs/, 'search reads replies too');
-  await priya.post(u + '/report', { post: reply, why: 'This looks like selling' }); assert.match((await kiran.get('/office/talks')).body, /This looks like selling/); assert.equal((await kiran.post('/office/talks/' + reply, { do: 'hide' })).statusCode, 400);
-  await kiran.post('/office/talks/' + reply, { do: 'hide', why: 'It is selling' }); assert.doesNotMatch((await priya.get(u)).body, /start from my hours/); assert.match((await sana.get(u)).body, /It is selling/);
-  assert.equal((await priya.post(u + '/appeal', { post: reply, why: 'Not my post to appeal' })).statusCode, 409); await sana.post(u + '/appeal', { post: reply, why: 'I sell nothing at all' }); assert.equal((await kiran.post('/office/talks/' + reply, { do: 'restore' })).statusCode, 403, 'not the same person'); await nisha.post('/office/talks/' + reply, { do: 'restore' }); assert.match((await priya.get(u)).body, /start from my hours/);
-  assert.equal((await priya.post(u + '/delete', { post: reply })).statusCode, 403); const other = await db.one(`SELECT id FROM talks WHERE parent_id IS NULL AND id<>$1 LIMIT 1`, [id]); assert.equal((await priya.post(`/members/${other.id}/delete`, { post: id })).statusCode, 403, 'the address and the post must match');
+  const ravi = await as('ravi'), sana = await as('sana'), kiran = await as('kiran'), nisha = await as('nisha'), post = { title: 'How do you price small jobs?', subject: 'business', body: 'I would like to hear how others do this for new customers.' };
+  assert.equal((await ravi.post('/members/new', { ...post, body: 'Call my client on 9876543210 to ask him.' })).statusCode, 400); const u = (await ravi.post('/members/new', post)).headers.location.split('?')[0], id = Number(u.split('/').pop());
+  await sana.post(u, { body: 'I start from my hours.' }); const reply = (await db.one(`SELECT id FROM talks WHERE parent_id=$1`, [id])).id; assert.match((await ravi.get('/members?q=hours')).body, /price small jobs/, 'search reads replies too');
+  await ravi.post(u + '/report', { post: reply, why: 'This looks like selling' }); assert.match((await kiran.get('/office/talks')).body, /This looks like selling/); assert.equal((await kiran.post('/office/talks/' + reply, { do: 'hide' })).statusCode, 400);
+  await kiran.post('/office/talks/' + reply, { do: 'hide', why: 'It is selling' }); assert.doesNotMatch((await ravi.get(u)).body, /start from my hours/); assert.match((await sana.get(u)).body, /It is selling/);
+  assert.equal((await ravi.post(u + '/appeal', { post: reply, why: 'Not my post to appeal' })).statusCode, 409); await sana.post(u + '/appeal', { post: reply, why: 'I sell nothing at all' }); assert.equal((await kiran.post('/office/talks/' + reply, { do: 'restore' })).statusCode, 403, 'not the same person'); await nisha.post('/office/talks/' + reply, { do: 'restore' }); assert.match((await ravi.get(u)).body, /start from my hours/);
+  assert.equal((await ravi.post(u + '/delete', { post: reply })).statusCode, 403); const other = await db.one(`SELECT id FROM talks WHERE parent_id IS NULL AND id<>$1 LIMIT 1`, [id]); assert.equal((await ravi.post(`/members/${other.id}/delete`, { post: id })).statusCode, 403, 'the address and the post must match');
 });
 test('mandal chapters come first when the visitor names the mandal', async () => {
   const kiran = await as('kiran'); await kiran.post('/office/chapters', { name: 'Shaikpet', level: 'mandal', state: 'Telangana', district: 'Hyderabad', mandal: 'Shaikpet' }); const ch = await db.one(`SELECT id FROM chapters WHERE level='mandal'`); await kiran.post('/office/people', { email: 'latha@demo.test', role: 'head', chapter: ch.id, reason: 'Test' });
   const at = async (o: any) => (await db.one(`SELECT c.level FROM questions q JOIN chapters c ON c.id=q.chapter_id WHERE ref=$1`, [(await send(undefined, o)).ref])).level; assert.equal(await at({ mandal: 'shaikpet' }), 'mandal'); assert.equal(await at({ mandal: 'Elsewhere' }), 'district'); assert.equal(await at({}), 'district');
 });
 test('reports arrive once, on the right day, without private words', async () => {
-  const monday = new Date('2026-12-28T04:00:00Z'), ravi = await as('ravi'); assert.equal(due('weekly', monday), 'report-weekly-2026-12-28'); assert.equal(due('weekly', new Date('2026-12-28T01:00:00Z')), ''); assert.equal(due('weekly', new Date('2026-12-29T04:00:00Z')), ''); assert.ok(due('monthly', new Date('2027-01-01T04:00:00Z')));
-  await ravi.post('/team/reports', { every: 'weekly' }); await clear(); await sendReports(db, monday); await sendReports(db, monday); const m = await mail('ravi@demo.test'); assert.equal(m.length, 1); assert.match(m[0].body, /Received: \d+/); assert.doesNotMatch(m[0].body, /landlord|DEMO-/);
+  const monday = new Date('2026-12-28T04:00:00Z'), priya = await as('priya'); assert.equal(due('weekly', monday), 'report-weekly-2026-12-28'); assert.equal(due('weekly', new Date('2026-12-28T01:00:00Z')), ''); assert.equal(due('weekly', new Date('2026-12-29T04:00:00Z')), ''); assert.ok(due('monthly', new Date('2027-01-01T04:00:00Z')));
+  await priya.post('/team/reports', { every: 'weekly' }); await clear(); await sendReports(db, monday); await sendReports(db, monday); const m = await mail('priya@demo.test'); assert.equal(m.length, 1); assert.match(m[0].body, /Received: \d+/); assert.doesNotMatch(m[0].body, /landlord|DEMO-/);
 });
 test('WhatsApp notices: only when asked for, and they say nothing private', async () => {
   const asha = await as('asha'); await asha.post('/account/messages/choices', { whatsapp: '1' }); await send(undefined, { email: 'asha@demo.test' }); const l = await db.q(`SELECT * FROM alerts`); assert.ok(l.length >= 1 && l.every((x: any) => x.user_id === asha.id)); assert.doesNotMatch(l[0].body, /DEMO-|question|landlord/i);

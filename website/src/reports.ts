@@ -41,7 +41,7 @@ export async function sendReports(db: Db, now = new Date()) {
     const key = due(u.report, now); if (!key || !u.roles.some((r: string) => (rights.reports[2] as readonly string[]).includes(r))) continue;
     await db.tx(async t => {
       if (!await t.one(`INSERT INTO marks VALUES($1) ON CONFLICT DO NOTHING RETURNING key`, [`${key}-${u.id}`])) return;
-      const all = u.roles.some((r: string) => ['admin', 'support', 'office', 'leader'].includes(r)), [days, span] = spans[u.report], { rows, sum } = await totals(t, all, u.chapters, days);
+      const all = u.roles.some((r: string) => ['admin', 'support', 'office', 'leader', 'chairman'].includes(r)), [days, span] = spans[u.report], { rows, sum } = await totals(t, all, u.chapters, days);
       const line = (r: Row) => `- ${r.chapter}, ${subjects[r.subject]}: ${r.received} received, ${r.answered} answered, ${r.unassigned + r.expert + r.visitor + r.review} open, ${r.late} late`;
       await sendEmail(t, u.email, `AIPC report for ${span}`, `Hello ${u.name},\n\nReceived: ${sum('received')}. Answered: ${sum('answered')}. Solved: ${sum('solved')}. Late now: ${sum('late')}.\n\n${rows.filter(r => r.received || r.answered || r.late || r.unassigned).map(line).join('\n') || 'No activity in this time.'}\n\nTotals only. You can change how often this comes on the reports page.${config.demo ? ' Demo numbers.' : ''}`, '/team/reports', 'Open the reports');
       sent++;

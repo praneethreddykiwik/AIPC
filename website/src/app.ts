@@ -27,6 +27,7 @@ import { rolePages } from './pages/roles.ts';
 import { growPages } from './pages/grow.ts';
 import { civicPages } from './pages/civic.ts';
 import { networkPages } from './pages/network.ts';
+import { profilePages } from './pages/profile.ts';
 import { supportPages } from './pages/support.ts';
 import { carePages } from './pages/care.ts';
 import { slip } from './watch.ts';
@@ -92,7 +93,7 @@ export async function build(db: Db, opts: { log?: boolean; limit?: boolean } = {
 
   const run = (fn: any) => async (req: any, reply: any) => { const r = await fn(req.ctx, req.body ?? {}, req.params ?? {}); return r === undefined ? reply : r };
   const app: App = { raw: f, get: (u, fn) => { f.get(u, run(fn)) }, post: (u, fn) => { f.post(u, run(fn)) } };
-  publicPages(app); askPages(app); accountPages(app); teamPages(app); officePages(app); publishPages(app); adminPages(app); peoplePages(app); memberPages(app); morePages(app); offerPages(app); carePages(app); rolePages(app); growPages(app); civicPages(app); networkPages(app); supportPages(app); demoPages(app);
+  publicPages(app); askPages(app); accountPages(app); teamPages(app); officePages(app); publishPages(app); adminPages(app); peoplePages(app); memberPages(app); morePages(app); offerPages(app); carePages(app); rolePages(app); growPages(app); civicPages(app); networkPages(app); supportPages(app); profilePages(app); demoPages(app);
   f.get('/health', async () => { await db.q('SELECT 1'); return { ok: true } });
   f.get('/robots.txt', (_q, r) => r.type('text/plain').send(config.demo ? 'User-agent: *\nDisallow: /\n' : 'User-agent: *\nDisallow: /account\nDisallow: /team\nDisallow: /office\nDisallow: /admin\nDisallow: /members\nDisallow: /mentors\nDisallow: /questions\nDisallow: /q/\n'));
   return f;

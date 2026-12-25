@@ -49,11 +49,11 @@ test('several people can be added at once, and one mistake does not stop the oth
   assert.equal((await add('ok@demo.test, not an email')).statusCode, 400); assert.ok(!await db.one(`SELECT 1 FROM role_asks WHERE email='ok@demo.test'`));
 });
 test('the member list gives each person one status, and filters work', async () => {
-  const nisha = await as('nisha'), priya = await as('priya'), get = async (q: string) => (await nisha.get('/admin/members' + q)).body, m = await db.one(`SELECT id,ends_at FROM memberships WHERE user_id=$1`, [priya.id]);
-  assert.match(await get('?st=active'), /Priya/); assert.doesNotMatch(await get('?st=ended'), /Priya/);
-  await db.q(`UPDATE memberships SET ends_at=now()+interval '20 days' WHERE id=$1`, [m.id]); assert.match(await get('?st=ending'), /Priya/); assert.doesNotMatch(await get('?st=active'), /Priya/);
-  await db.q(`UPDATE memberships SET ends_at=now()-interval '1 day' WHERE id=$1`, [m.id]); assert.match(await get('?st=ended'), /Priya/); await db.q(`UPDATE memberships SET ends_at=$2 WHERE id=$1`, [m.id, m.ends_at]);
-  assert.doesNotMatch(await get('?q=%25'), /Priya/, 'a percent sign is not a wildcard'); assert.equal((await nisha.get('/admin/members?st=constructor&page=-4')).statusCode, 200);
+  const nisha = await as('nisha'), ravi = await as('ravi'), get = async (q: string) => (await nisha.get('/admin/members' + q)).body, m = await db.one(`SELECT id,ends_at FROM memberships WHERE user_id=$1`, [ravi.id]);
+  assert.match(await get('?st=active'), /Ravi/); assert.doesNotMatch(await get('?st=ended'), /Ravi/);
+  await db.q(`UPDATE memberships SET ends_at=now()+interval '20 days' WHERE id=$1`, [m.id]); assert.match(await get('?st=ending'), /Ravi/); assert.doesNotMatch(await get('?st=active'), /Ravi/);
+  await db.q(`UPDATE memberships SET ends_at=now()-interval '1 day' WHERE id=$1`, [m.id]); assert.match(await get('?st=ended'), /Ravi/); await db.q(`UPDATE memberships SET ends_at=$2 WHERE id=$1`, [m.id, m.ends_at]);
+  assert.doesNotMatch(await get('?q=%25'), /Ravi/, 'a percent sign is not a wildcard'); assert.equal((await nisha.get('/admin/members?st=constructor&page=-4')).statusCode, 200);
 });
 test('the open test inbox hides most of a real email address', async () => {
   await db.q(`INSERT INTO emails(to_email,subject,body) VALUES('someone.real@mail.in','Hello','x')`); const b = (await new Person().get('/demo/inbox')).body; assert.match(b, /so•••@mail\.in/); assert.doesNotMatch(b, /someone\.real/);

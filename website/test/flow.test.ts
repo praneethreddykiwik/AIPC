@@ -72,15 +72,15 @@ test('the free follow-up works once and keeps the history', async () => {
   const { p, ref } = await answered();
   assert.equal((await p.post(`/questions/${ref}/more`, { body: 'What if there is no agreement?' })).statusCode, 303);
   assert.equal(await status(ref), 'new');
-  const ravi = await as('ravi'), arjun = await as('arjun'), farhan = await as('farhan');
-  assert.match((await ravi.get('/team/inbox/' + ref)).body, /Read your agreement first/);
-  await ravi.post(`/team/inbox/${ref}/delegate`, { expert: arjun.id }); await arjun.post(`/team/answers/${ref}`, { body: good + ' Second answer.', p: ['1', '2'], do: 'send' }); await farhan.post(`/team/review/${ref}`, { ck: ['0', '1', '2', '3', '4', '5'], do: 'approve' });
+  const priya = await as('priya'), arjun = await as('arjun'), farhan = await as('farhan');
+  assert.match((await priya.get('/team/inbox/' + ref)).body, /Read your agreement first/);
+  await priya.post(`/team/inbox/${ref}/delegate`, { expert: arjun.id }); await arjun.post(`/team/answers/${ref}`, { body: good + ' Second answer.', p: ['1', '2'], do: 'send' }); await farhan.post(`/team/review/${ref}`, { ck: ['0', '1', '2', '3', '4', '5'], do: 'approve' });
   assert.equal(await status(ref), 'answered');
   assert.equal((await p.post(`/questions/${ref}/more`, { body: 'One more thing please' })).statusCode, 400);
 });
 test('review rules: six checks, a note to send back, never your own', async () => {
-  const { ref } = await send(), ravi = await as('ravi'), arjun = await as('arjun'), farhan = await as('farhan');
-  await ravi.post(`/team/inbox/${ref}/delegate`, { expert: arjun.id });
+  const { ref } = await send(), priya = await as('priya'), arjun = await as('arjun'), farhan = await as('farhan');
+  await priya.post(`/team/inbox/${ref}/delegate`, { expert: arjun.id });
   assert.equal((await arjun.post(`/team/answers/${ref}`, { body: good, p: ['1'], do: 'send' })).statusCode, 400, 'both statements needed');
   await arjun.post(`/team/answers/${ref}`, { body: good, p: ['1', '2'], do: 'send' });
   assert.equal((await farhan.post(`/team/review/${ref}`, { ck: ['0', '0', '0', '0', '0', '0'], do: 'approve' })).statusCode, 400, 'same check six times does not count');
@@ -94,8 +94,8 @@ test('review rules: six checks, a note to send back, never your own', async () =
   assert.deepEqual(both.map(r => r.statusCode).sort(), [303, 400], 'a double press sends once');
 });
 test('an expert can ask for detail, and can return a question', async () => {
-  const { p, ref } = await send(), ravi = await as('ravi'), arjun = await as('arjun');
-  await ravi.post(`/team/inbox/${ref}/delegate`, { expert: arjun.id });
+  const { p, ref } = await send(), priya = await as('priya'), arjun = await as('arjun');
+  await priya.post(`/team/inbox/${ref}/delegate`, { expert: arjun.id });
   await arjun.post(`/team/answers/${ref}/clarify`, { body: 'Do you have a written agreement?' });
   assert.match((await p.get('/questions/' + ref)).body, /Do you have a written agreement/);
   await p.post(`/questions/${ref}/reply`, { body: 'Yes, for one year.' }); assert.equal(await status(ref), 'assigned');
@@ -103,13 +103,13 @@ test('an expert can ask for detail, and can return a question', async () => {
   assert.doesNotMatch((await p.get('/questions/' + ref)).body, /I know the landlord/, 'team notes stay private');
 });
 test('the team never sees who asked', async () => {
-  const { ref } = await send(undefined, { name: 'Zubeda Unique', email: 'zubeda@demo.test', phone: '9123456789' }), ravi = await as('ravi'), arjun = await as('arjun'), farhan = await as('farhan'), pages = [(await ravi.get('/team/inbox/' + ref)).body];
-  await ravi.post(`/team/inbox/${ref}/delegate`, { expert: arjun.id }); pages.push((await arjun.get('/team/answers/' + ref)).body);
+  const { ref } = await send(undefined, { name: 'Zubeda Unique', email: 'zubeda@demo.test', phone: '9123456789' }), priya = await as('priya'), arjun = await as('arjun'), farhan = await as('farhan'), pages = [(await priya.get('/team/inbox/' + ref)).body];
+  await priya.post(`/team/inbox/${ref}/delegate`, { expert: arjun.id }); pages.push((await arjun.get('/team/answers/' + ref)).body);
   await arjun.post(`/team/answers/${ref}`, { body: good, p: ['1', '2'], do: 'send' }); pages.push((await farhan.get('/team/review/' + ref)).body);
   for (const b of pages) { assert.match(b, /My landlord wants me/); assert.doesNotMatch(b, /Zubeda|zubeda@|9123456789/) }
 });
 test('each role opens only its own pages', async () => {
-  const { ref } = await send(); const open: Record<string, string[]> = { ravi: ['/team/inbox', '/team/answers', '/team/reports', '/team/reports.csv', '/team/inbox/' + ref], arjun: ['/team/answers'], farhan: ['/team/review'], latha: ['/team/verify'], kiran: ['/office/content', '/office/people', '/office/chapters', '/office/complaints', '/office/guide/new', '/office/post/new?kind=event', '/office/media', '/office/media/new?kind=video', '/office/pages', '/office/pages/about', '/office/experts', '/team/reports', '/team/reports.csv'], asha: [] };
+  const { ref } = await send(); const open: Record<string, string[]> = { priya: ['/team/inbox', '/team/answers', '/team/reports', '/team/reports.csv', '/team/inbox/' + ref], arjun: ['/team/answers'], farhan: ['/team/review'], latha: ['/team/verify'], kiran: ['/office/content', '/office/people', '/office/chapters', '/office/complaints', '/office/guide/new', '/office/post/new?kind=event', '/office/media', '/office/media/new?kind=video', '/office/pages', '/office/pages/about', '/office/experts', '/team/reports', '/team/reports.csv'], asha: [] };
   const all = [...new Set(Object.values(open).flat())];
   for (const [n, ok] of Object.entries(open)) { const p = await as(n); for (const u of all) assert.equal((await p.get(u)).statusCode, ok.includes(u) ? 200 : 403, `${n} ${u}`); for (const u of ['/account', '/account/questions', '/account/messages', '/account/profile', '/account/verification', '/account/membership', '/account/download']) assert.equal((await p.get(u)).statusCode, 200, `${n} ${u}`) }
   const anon = new Person(); for (const u of [...all, '/account']) assert.equal((await anon.get(u)).statusCode, 303, u);
@@ -186,7 +186,7 @@ test('photos: redrawn without hidden details, public only when published', async
   const f = { kind: 'photo', title: 'Unique open day', caption: '', album: 'Spring', taken: '2026-03-04' };
   assert.equal((await kiran.send('/office/media/new', { ...f, agreed: '1', do: 'publish' }, Buffer.from('<svg onload=alert(1)>'))).statusCode, 400);
   assert.equal((await kiran.send('/office/media/new', { ...f, do: 'publish' }, jpg)).statusCode, 400, 'permission box needed');
-  assert.equal((await (await as('ravi')).send('/office/media/new', { ...f, agreed: '1', do: 'publish' }, jpg)).statusCode, 403);
+  assert.equal((await (await as('priya')).send('/office/media/new', { ...f, agreed: '1', do: 'publish' }, jpg)).statusCode, 403);
   assert.equal((await kiran.send('/office/media/new', { ...f, do: 'draft' }, jpg)).statusCode, 303);
   const m = await db.one(`SELECT * FROM media WHERE title='Unique open day'`), u = '/photo/' + m.id;
   assert.equal((await anon.get(u)).statusCode, 404, 'a draft photo is private'); assert.equal((await kiran.get(u)).statusCode, 200);
@@ -199,11 +199,11 @@ test('photos: redrawn without hidden details, public only when published', async
   assert.equal((await kiran.post(`/office/media/${m.id}/delete`, { sure: '1' })).statusCode, 303); assert.equal((await anon.get(u)).statusCode, 404); assert.equal(await db.one(`SELECT 1 FROM files WHERE key=$1`, [m.photo]), undefined, 'the file goes too');
 });
 test('a profile photo is private unless a team lead shows it', async () => {
-  const img = await sharp({ create: { width: 50, height: 90, channels: 3, background: 'red' } }).png().toBuffer(), anon = new Person(), ravi = await as('ravi'), asha = await as('meera');
-  assert.equal((await ravi.send('/account/photo', { do: 'save' }, img)).statusCode, 303); assert.equal((await ravi.get('/account/photo')).statusCode, 200); assert.equal((await anon.get(`/leaders/${ravi.id}/photo`)).statusCode, 404);
-  await ravi.send('/account/photo', { do: 'save', show: '1' }); assert.equal((await anon.get(`/leaders/${ravi.id}/photo`)).statusCode, 200); assert.match((await anon.get('/leaders')).body, new RegExp(`/leaders/${ravi.id}/photo`));
+  const img = await sharp({ create: { width: 50, height: 90, channels: 3, background: 'red' } }).png().toBuffer(), anon = new Person(), priya = await as('priya'), asha = await as('meera');
+  assert.equal((await priya.send('/account/photo', { do: 'save' }, img)).statusCode, 303); assert.equal((await priya.get('/account/photo')).statusCode, 200); assert.equal((await anon.get(`/leaders/${priya.id}/photo`)).statusCode, 404);
+  await priya.send('/account/photo', { do: 'save', show: '1' }); assert.equal((await anon.get(`/leaders/${priya.id}/photo`)).statusCode, 200); assert.match((await anon.get('/leaders')).body, new RegExp(`/leaders/${priya.id}/photo`));
   await asha.send('/account/photo', { do: 'save', show: '1' }, img); assert.equal((await anon.get(`/leaders/${asha.id}/photo`)).statusCode, 404, 'only leads can show one');
-  await ravi.send('/account/photo', { do: 'remove' }); assert.equal((await anon.get(`/leaders/${ravi.id}/photo`)).statusCode, 404);
+  await priya.send('/account/photo', { do: 'remove' }); assert.equal((await anon.get(`/leaders/${priya.id}/photo`)).statusCode, 404);
 });
 test('site pages: preview, publish, bring back, no unsafe links', async () => {
   const kiran = await as('kiran'), anon = new Person(), u = '/office/pages/about', v = { title: 'New heading', lead: 'New line', body: 'Hello [join us](/join) and [bad](javascript:alert(1)) <b>x</b>' };
@@ -222,7 +222,7 @@ test('an old guide leaves search until someone checks it again', async () => {
   await kiran.post('/office/guide/' + g.id, { ...v, by: 'A. Checker', due: soon(90) }); assert.equal(await find(), false); await approve(await as('nisha'), g.title); assert.equal(await find(), true); assert.match((await anon.get('/help/' + g.slug)).body, /Checked by A. Checker/);
 });
 test('suspended and expired experts lose access, and questions go back', async () => {
-  const kiran = await as('kiran'), ravi = await as('ravi'), meera = await as('meera'), { p, ref } = await send(undefined, { subject: 'tax' }), give = () => ravi.post(`/team/inbox/${ref}/delegate`, { expert: meera.id });
+  const kiran = await as('kiran'), priya = await as('priya'), meera = await as('meera'), { p, ref } = await send(undefined, { subject: 'tax' }), give = () => priya.post(`/team/inbox/${ref}/delegate`, { expert: meera.id });
   await give(); await meera.post(`/team/answers/${ref}/clarify`, { body: 'Which year is this for?' });
   const gs = await db.q(`SELECT id FROM grants WHERE user_id=$1 AND role='expert'`, [meera.id]), act = (id: number, f: any) => kiran.post('/office/experts/' + id, f);
   assert.equal((await act(gs[0].id, { do: 'suspend' })).statusCode, 400, 'a reason is needed'); for (const g of gs) assert.equal((await act(g.id, { do: 'suspend', reason: 'Test' })).statusCode, 303);
@@ -239,7 +239,7 @@ test('messages: only your own, unread count, updates only for people who asked',
   assert.equal((await meera.post(`/account/messages/${got[0].id}/open`)).headers.location, '/updates'); await meera.post('/account/messages/read'); assert.doesNotMatch((await meera.get('/account')).body, /new messages/);
 });
 test('search covers guides, people, chapters, events and phone numbers', async () => {
-  const p = new Person(); for (const [q, want] of [['rent deposit', /your-landlord-will-not/], ['ravi', /Head, Hyderabad/], ['hyderabad', /chapters\/hyderabad/], ['yaskhi', /Chairman/], ['legal aid', /15100/], ['dignity at exit', /Dignity at Exit: panel discussion/]] as const) assert.match((await p.get('/search?q=' + encodeURIComponent(q))).body, want, q);
+  const p = new Person(); for (const [q, want] of [['rent deposit', /your-landlord-will-not/], ['priya', /Head, Hyderabad/], ['hyderabad', /chapters\/hyderabad/], ['yaskhi', /Chairman/], ['legal aid', /15100/], ['dignity at exit', /Dignity at Exit: panel discussion/]] as const) assert.match((await p.get('/search?q=' + encodeURIComponent(q))).body, want, q);
   assert.match((await p.get('/search?q=zzzqqq')).body, /We found nothing/); assert.doesNotMatch((await p.get('/search?q=meera')).body, /Meera S/, 'experts are not listed'); assert.match((await p.get('/updates')).body, /Past events/);
   assert.match((await p.get('/search?q=' + encodeURIComponent('my husband is hitting me'))).body, /Call 112/);
 });
@@ -264,7 +264,7 @@ test('backup codes work once and never show again', async () => {
   const u = await as('meera'), body = (await u.post('/account/codes')).body, codes = [...body.matchAll(/<li>([a-f0-9 ]{14})<\/li>/g)].map(m => m[1]); assert.equal(codes.length, 8);
   assert.equal(JSON.stringify(await db.q(`SELECT * FROM backup_codes`)).includes(codes[0].replace(/ /g, '')), false, 'only a hash is kept');
   const p = new Person(), go = (code: string, email = 'meera@demo.test') => p.post('/signin/backup', { email, code });
-  assert.equal((await go('0000 0000 0000')).statusCode, 400); assert.equal((await go(codes[0], 'ravi@demo.test')).statusCode, 400); assert.equal((await go(codes[0].toUpperCase())).statusCode, 303); assert.equal((await p.get('/account')).statusCode, 200);
+  assert.equal((await go('0000 0000 0000')).statusCode, 400); assert.equal((await go(codes[0], 'priya@demo.test')).statusCode, 400); assert.equal((await go(codes[0].toUpperCase())).statusCode, 303); assert.equal((await p.get('/account')).statusCode, 200);
   assert.equal((await new Person().post('/signin/backup', { email: 'meera@demo.test', code: codes[0] })).statusCode, 400, 'used');
   await u.post('/account/codes'); assert.equal((await new Person().post('/signin/backup', { email: 'meera@demo.test', code: codes[1] })).statusCode, 400, 'old set stops');
 });
@@ -275,11 +275,11 @@ test('privacy choices: agreements are kept in words and optional ones can be tak
 });
 test('a wrong answer is called back, and an unapproved expert cannot take it', async () => {
   const s = await answered({ email: 'wrong@demo.test' }), other = await as('sana'), kiran = await as('kiran');
-  assert.equal((await kiran.post(`/team/inbox/${s.ref}/correct`, { why: 'The notice period is wrong.' })).statusCode, 403); assert.equal((await s.ravi.post(`/team/inbox/${s.ref}/correct`, { why: 'x' })).statusCode, 400);
-  assert.equal((await s.ravi.post(`/team/inbox/${s.ref}/correct`, { why: 'The notice period is wrong.' })).statusCode, 303); assert.equal(await status(s.ref), 'new');
+  assert.equal((await kiran.post(`/team/inbox/${s.ref}/correct`, { why: 'The notice period is wrong.' })).statusCode, 403); assert.equal((await s.priya.post(`/team/inbox/${s.ref}/correct`, { why: 'x' })).statusCode, 400);
+  assert.equal((await s.priya.post(`/team/inbox/${s.ref}/correct`, { why: 'The notice period is wrong.' })).statusCode, 303); assert.equal(await status(s.ref), 'new');
   assert.match((await db.one(`SELECT subject FROM emails WHERE to_email='wrong@demo.test' ORDER BY id DESC LIMIT 1`)).subject, /Please wait/); const seen = (await s.p.get('/questions/' + s.ref)).body; assert.match(seen, /Please wait for the new one/); assert.doesNotMatch(seen, /notice period is wrong/, 'the inside note stays inside');
   await db.q(`UPDATE questions SET subject='work' WHERE ref=$1`, [s.ref]); const fits = (await db.one(`SELECT 'work'=ANY(string_to_array(subjects,',')) f FROM grants WHERE user_id=$1 AND role='expert'`, [s.arjun.id]).catch(() => null));
-  if (fits && !fits.f) assert.equal((await s.ravi.post(`/team/inbox/${s.ref}/delegate`, { expert: s.arjun.id })).statusCode, 400); void other;
+  if (fits && !fits.f) assert.equal((await s.priya.post(`/team/inbox/${s.ref}/delegate`, { expert: s.arjun.id })).statusCode, 400); void other;
 });
 test('guides keep versions, corrections, place and language', async () => {
   const kiran = await as('kiran'), v = { title: 'Rent in Kerala', subject: 'law', summary: 'What to check first.', body: good, sources: '', state: 'Kerala', language: 'Hindi', clean: '1', by: 'Test Checker, lawyer', due: soon(90), do: 'publish' }, anon = new Person();
@@ -290,10 +290,10 @@ test('guides keep versions, corrections, place and language', async () => {
   assert.match((await anon.get('/help?state=Kerala&language=Hindi')).body, /Rent in Kerala/); assert.doesNotMatch((await anon.get('/help?state=Goa')).body, /Rent in Kerala/); assert.doesNotMatch((await anon.get('/help?language=Telugu')).body, /Rent in Kerala/);
 });
 test('a new chapter waits for a head, and every action is in the log', async () => {
-  const kiran = await as('kiran'), ravi = await as('ravi'), c = { name: 'Warangal', level: 'district', state: 'Telangana', district: 'Warangal', about: 'Test' };
-  assert.equal((await ravi.post('/office/chapters', c)).statusCode, 403); assert.equal((await kiran.post('/office/chapters', c)).statusCode, 303); assert.equal((await kiran.post('/office/chapters', c)).statusCode, 400, 'no doubles');
+  const kiran = await as('kiran'), priya = await as('priya'), c = { name: 'Warangal', level: 'district', state: 'Telangana', district: 'Warangal', about: 'Test' };
+  assert.equal((await priya.post('/office/chapters', c)).statusCode, 403); assert.equal((await kiran.post('/office/chapters', c)).statusCode, 303); assert.equal((await kiran.post('/office/chapters', c)).statusCode, 400, 'no doubles');
   const s = await send(undefined, { district: 'Warangal' }); assert.notEqual((await db.one(`SELECT c.name FROM questions q JOIN chapters c ON c.id=q.chapter_id WHERE ref=$1`, [s.ref])).name, 'Warangal');
-  assert.match((await kiran.get('/office/activity?q=warangal')).body, /chapter added/); assert.equal((await ravi.get('/office/activity')).statusCode, 403); assert.match((await new Person().get('/chapters?state=Telangana')).body, /Warangal/);
+  assert.match((await kiran.get('/office/activity?q=warangal')).body, /chapter added/); assert.equal((await priya.get('/office/activity')).statusCode, 403); assert.match((await new Person().get('/chapters?state=Telangana')).body, /Warangal/);
 });
 test('the topics, the map and the story lead somewhere real', async () => {
   const p = new Person(), home = (await p.get('/')).body, story = (await p.get('/story')).body;
@@ -335,7 +335,7 @@ test('a backup can be put back into an empty database, with files and next numbe
 });
 test('old files on this computer move into the database', async () => {
   const { moveOldFiles, getFile } = await import('../src/files.ts'), k = 'a'.repeat(32), dir = join(process.env.DATA_DIR!, 'photos'); mkdirSync(dir, { recursive: true }); writeFileSync(join(dir, k), 'old photo');
-  await db.q(`UPDATE users SET photo=$1 WHERE email='ravi@demo.test'`, [k]); assert.equal(await moveOldFiles(db), 1); assert.equal((await getFile(db, 'photo', k))!.data.toString(), 'old photo'); assert.equal(existsSync(join(dir, k)), false);
+  await db.q(`UPDATE users SET photo=$1 WHERE email='priya@demo.test'`, [k]); assert.equal(await moveOldFiles(db), 1); assert.equal((await getFile(db, 'photo', k))!.data.toString(), 'old photo'); assert.equal(existsSync(join(dir, k)), false);
 });
 test('the first admin can be made only once', async () => {
   const { firstAdmin } = await import('../src/admin.ts'); await assert.rejects(firstAdmin(db, 'x@demo.test', 'X'), /already an admin/); assert.equal(await db.one(`SELECT 1 FROM users WHERE email='x@demo.test'`), undefined);

@@ -42,11 +42,11 @@ export const good = 'Read your agreement first. It should say how much notice ea
 export const send = async (p = new Person(), over = {}) => { const r = await p.post('/ask', { ...Q, ...over }); assert.equal(r.statusCode, 303, r.body.match(/role="alert">([^<]*)/)?.[1]); return { p, ref: r.headers.location.match(/DEMO-\d+/)[0] } };
 export const status = async (ref: string) => (await db.one(`SELECT status FROM questions WHERE ref=$1`, [ref])).status;
 export const answered = async (over = {}) => {
-  const s = await send(undefined, over), ravi = await as('ravi'), arjun = await as('arjun'), farhan = await as('farhan');
-  assert.equal((await ravi.post(`/team/inbox/${s.ref}/delegate`, { expert: arjun.id })).statusCode, 303);
+  const s = await send(undefined, over), priya = await as('priya'), arjun = await as('arjun'), farhan = await as('farhan');
+  assert.equal((await priya.post(`/team/inbox/${s.ref}/delegate`, { expert: arjun.id })).statusCode, 303);
   assert.equal((await arjun.post(`/team/answers/${s.ref}`, { body: good, sources: 'NALSA https://nalsa.gov.in', p: ['1', '2'], do: 'send' })).statusCode, 303);
   assert.equal((await farhan.post(`/team/review/${s.ref}`, { ck: ['0', '1', '2', '3', '4', '5'], do: 'approve' })).statusCode, 303);
-  return { ...s, ravi, arjun, farhan };
+  return { ...s, priya, arjun, farhan };
 };
 /** A guide goes live only after a second person approves it. */
 export const approve = async (who: Person, title: string) => { const g = await db.one(`SELECT id FROM guides WHERE waiting->>'title'=$1`, [title]); return who.post(`/office/guide/${g.id}/check`, { do: 'approve', ck: ['0', '1', '2'] }) };

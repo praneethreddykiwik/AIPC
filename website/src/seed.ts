@@ -134,7 +134,31 @@ async function newPictures(db: Db) {
 }
 
 /** Samples for features added later. Runs once, and leaves everything else as it is. */
-export async function more(db: Db) { await first(db); await team(db); await phaseTwo(db); await phaseThree(db); await realEvents(db); await realPhotos(db) }
+export async function more(db: Db) { await first(db); await team(db); await phaseTwo(db); await phaseThree(db); await realEvents(db); await realPhotos(db); await oneRoleEach(db) }
+/**
+ * One clear role for each demo person. Ravi is the member, Priya leads the Hyderabad chapter, Sana leads the state and the nation,
+ * and the chairman has a view of his own. The two people change places, with everything sent to them, so no account is lost.
+ */
+async function oneRoleEach(db: Db) {
+  await db.tx(async t => {
+    if (!await t.one(`INSERT INTO marks VALUES('roles-1') ON CONFLICT DO NOTHING RETURNING key`)) return;
+    const id = async (k: string) => (await t.one(`SELECT id FROM users WHERE email=$1`, [k + '@demo.test']))?.id as number | undefined, head = await id('ravi'), member = await id('priya'), sana = await id('sana');
+    if (head && member) {
+      await t.q(`UPDATE users SET email='moving@demo.test' WHERE id=$1`, [head]);
+      await t.q(`UPDATE users SET email='ravi@demo.test',name='Ravi K.',show_name=true WHERE id=$1`, [member]);
+      await t.q(`UPDATE users SET email='priya@demo.test',name='Priya B.' WHERE id=$1`, [head]);
+      for (const [table, col] of [['questions', 'email'], ['emails', 'to_email'], ['consents', 'email'], ['role_asks', 'email']]) await t.q(`UPDATE ${table} SET ${col}=CASE ${col} WHEN 'ravi@demo.test' THEN 'priya@demo.test' ELSE 'ravi@demo.test' END WHERE ${col} IN('ravi@demo.test','priya@demo.test')`);
+      if (sana) await t.q(`UPDATE grants SET user_id=$2 WHERE user_id=$1 AND role='leader' AND ended_at IS NULL AND NOT EXISTS(SELECT 1 FROM grants WHERE user_id=$2 AND role='leader' AND ended_at IS NULL)`, [head, sana]);
+    }
+    const ch = await t.one(`INSERT INTO users(email,name,languages,demo_note) VALUES('chairman@demo.test','Madhu Goud Yaskhi','{English,Telugu}','Chairman.') ON CONFLICT(email) DO UPDATE SET demo_note=excluded.demo_note RETURNING id`);
+    await t.q(`INSERT INTO grants(user_id,role,expires_at) SELECT $1,'chairman',now()+interval '1 year' WHERE NOT EXISTS(SELECT 1 FROM grants WHERE user_id=$1 AND role='chairman')`, [ch!.id]);
+    for (const [k, note] of Object.entries({
+      ravi: 'Verified member. Has paid the membership.', priya: 'Chapter head for Hyderabad. Passes questions to experts.', sana: 'State and national head. Follows results across India.', meera: 'Expert in business and tax. Writes answers.', arjun: 'Expert in law and work. Writes answers.',
+      farhan: 'Second reviewer. Checks every answer before it is sent.', latha: 'Verification team. Checks professionals before they pay.', imran: 'Verification team. Decides appeals.', kiran: 'Office team. Guides, events, people and complaints.', asha: 'Visitor. Asks questions and can become a member.',
+      nisha: 'Admin. Runs the control room.', dev: 'Support team. Helps people who are stuck.', anita: 'Finance team. Matches payments. Never sees questions.', chairman: 'Chairman. Follows the progress of everyone.',
+    })) await t.q(`UPDATE users SET demo_note=$2 WHERE email=$1`, [k + '@demo.test', note]);
+  });
+}
 /** Telugu drafts of the sample guides, and one old member who can confirm. */
 async function phaseTwo(db: Db) {
   await db.tx(async t => {

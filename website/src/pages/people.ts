@@ -13,11 +13,11 @@ const { Oops } = Qn;
 const like = (s: string) => s.replace(/[\\%_]/g, '\\$&');
 const place = (x: Row) => [x.district, x.state].filter(Boolean).join(', ') || 'Not given';
 /** A length of time in hours, in words. */
-const long = (n: any) => { const x = Number(n); return x < 1 ? plural(Math.max(1, Math.round(x * 60)), 'minute') : x < 48 ? plural(Math.round(x), 'hour') : plural(Math.round(x / 24), 'day') };
+export const long = (n: any) => { const x = Number(n); return x < 1 ? plural(Math.max(1, Math.round(x * 60)), 'minute') : x < 48 ? plural(Math.round(x), 'hour') : plural(Math.round(x / 24), 'day') };
 
 // ---------- How people respond ----------
 /** Each kind of work: what it is called, and the time limit in hours when there is one. */
-const jobs: Record<string, { name: string; one: string; limit?: () => number }> = {
+export const jobs: Record<string, { name: string; one: string; limit?: () => number }> = {
   answer: { name: 'Answers written', one: 'Wrote an answer', limit: () => rules.hoursToAnswer },
   check: { name: 'Answers checked', one: 'Checked an answer' },
   pass: { name: 'Questions passed on', one: 'Passed a question on', limit: () => rules.hoursToAssign },
@@ -30,7 +30,7 @@ const jobs: Record<string, { name: string; one: string; limit?: () => number }> 
  * One line for each finished piece of work, with when it reached the person and when they finished it.
  * An expert's clock starts again when the visitor replies or the reviewer sends the answer back, so waiting for others never counts against them.
  */
-const work = `(
+export const work = `(
   SELECT e.actor_id who, CASE e.type WHEN 'review' THEN 'answer' WHEN 'delegated' THEN 'pass' WHEN 'returned_to_head' THEN 'back' WHEN 'support_wrote' THEN 'support' ELSE 'check' END job, q.ref, q.subject about, e.created_at done,
     CASE e.type
       WHEN 'review' THEN GREATEST((SELECT max(x.created_at) FROM events x WHERE x.question_id=e.question_id AND x.id<e.id AND x.type IN('delegated','sent_back')), (SELECT max(m.created_at) FROM messages m WHERE m.question_id=e.question_id AND m.kind='reply' AND m.created_at<e.created_at))
@@ -47,7 +47,7 @@ const spans: Record<string, [string, number]> = { week: ['7 days', 7], month: ['
 const spanOf = (c: C) => { const s = String((c.req.query as any).days ?? ''); return Object.hasOwn(spans, s) ? s : 'month' };
 const spanNav = (go: string, now: string) => h`<nav class="pills" aria-label="Time">${Object.entries(spans).map(([k, [n]]) => h`<a href="${go}${go.includes('?') ? '&' : '?'}days=${k}"${k === now ? raw(' aria-current="true"') : ''}>${n}</a>`)}</nav>`;
 /** Totals for each person and job. The usual time is the middle one, so one very slow case does not hide the rest. */
-const totals = (db: Q, days: number, who = 0) => db.q(`SELECT who, job, count(*)::int n, count(*) FILTER(WHERE no)::int no, percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM done-came)/3600) FILTER(WHERE came IS NOT NULL) usual, max(extract(epoch FROM done-came)/3600) slowest,
+export const totals = (db: Q, days: number, who = 0) => db.q(`SELECT who, job, count(*)::int n, count(*) FILTER(WHERE no)::int no, percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM done-came)/3600) FILTER(WHERE came IS NOT NULL) usual, max(extract(epoch FROM done-came)/3600) slowest,
   count(*) FILTER(WHERE came IS NOT NULL AND done-came<=make_interval(hours=>CASE job WHEN 'answer' THEN $2::int WHEN 'pass' THEN $3::int ELSE 0 END))::int intime, count(came)::int timed, max(done) latest
   FROM ${work} WHERE done>now()-make_interval(days=>$1) AND ($4=0 OR who=$4) GROUP BY who, job`, [days, rules.hoursToAnswer, rules.hoursToAssign, who]);
 const inTime = (x: Row) => jobs[x.job].limit && x.timed ? h`${x.intime} of ${x.timed}` : '–';
@@ -69,19 +69,19 @@ const acts = `(
 ) a`;
 const kinds: Record<string, string> = { all: 'Everything', sign: 'Sign-ins', work: 'Questions handled', team: 'Team actions', member: 'Membership and community', own: 'Own questions' };
 const doing = (x: Row) => x.kind === 'work' ? did[x.what] ?? x.what.replaceAll('_', ' ') : x.what[0].toUpperCase() + x.what.slice(1);
-const seenAt = `GREATEST((SELECT max(at) FROM signins s WHERE s.user_id=u.id),(SELECT max(created_at) FROM audit a WHERE a.actor_id=u.id),(SELECT max(created_at) FROM events e WHERE e.actor_id=u.id))`;
+export const seenAt = `GREATEST((SELECT max(at) FROM signins s WHERE s.user_id=u.id),(SELECT max(created_at) FROM audit a WHERE a.actor_id=u.id),(SELECT max(created_at) FROM events e WHERE e.actor_id=u.id))`;
 
 // ---------- Members ----------
 /** One line for each member and applicant, with a single status. */
-const memberList = `(
+export const memberList = `(
   SELECT u.id,u.name,u.email,u.district,u.state,u.profession,m.number,m.starts_at since,m.ends_at ends,(SELECT coalesce(sum(p.amount),0)::int FROM payments p WHERE p.membership_id=m.id AND p.paid_at IS NOT NULL AND NOT EXISTS(SELECT 1 FROM refunds r WHERE r.payment_id=p.id AND r.status='agreed')) paid,
     CASE WHEN m.ends_at<now() THEN 'ended' WHEN EXISTS(SELECT 1 FROM payments p WHERE p.membership_id=m.id AND p.term=m.term AND p.paid_at IS NULL AND p.due_at<now()) THEN 'due' WHEN m.ends_at<now()+interval '60 days' THEN 'ending' ELSE 'active' END st
   FROM memberships m JOIN users u ON u.id=m.user_id WHERE u.closed_at IS NULL
   UNION ALL SELECT u.id,u.name,u.email,u.district,u.state,a.profession,a.ref,a.created_at,NULL,0,CASE a.status WHEN 'sent' THEN 'check' WHEN 'more' THEN 'more' WHEN 'approved' THEN 'topay' ELSE 'refused' END
   FROM users u JOIN LATERAL (SELECT * FROM applications a WHERE a.user_id=u.id ORDER BY a.id DESC LIMIT 1) a ON true WHERE u.closed_at IS NULL AND NOT EXISTS(SELECT 1 FROM memberships m WHERE m.user_id=u.id)
 ) m`;
-const states: Record<string, [string, string]> = { active: ['Active', 'solved'], ending: ['Ends within 60 days', 'waiting'], due: ['Payment due', 'late'], ended: ['Ended', 'closed'], check: ['Being checked', 'new'], more: ['Needs more proof', 'waiting'], topay: ['Approved, not paid', 'new'], refused: ['Not approved', 'late'] };
-const memberTag = (st: string) => h`<span class="tag ${states[st][1]}">${states[st][0]}</span>`;
+export const states: Record<string, [string, string]> = { active: ['Active', 'solved'], ending: ['Ends within 60 days', 'waiting'], due: ['Payment due', 'late'], ended: ['Ended', 'closed'], check: ['Being checked', 'new'], more: ['Needs more proof', 'waiting'], topay: ['Approved, not paid', 'new'], refused: ['Not approved', 'late'] };
+export const memberTag = (st: string) => h`<span class="tag ${states[st][1]}">${states[st][0]}</span>`;
 
 export function peoplePages(app: App) {
   // Everyone who has an account.
