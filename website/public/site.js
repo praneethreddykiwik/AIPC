@@ -9,6 +9,9 @@ addEventListener('submit',e=>{const f=e.target;if(f.dataset.busy){e.preventDefau
 /* the question page moves on by itself, but never while someone is typing */
 const live=document.querySelector('[data-live]');
 if(live)setInterval(async()=>{if(document.hidden||[...live.querySelectorAll('textarea')].some(t=>t.value))return;try{const r=await fetch(live.dataset.live);if(r.ok&&(await r.json()).status!==live.dataset.status)location.replace(location.pathname)}catch{}},12000);
+/* a conversation says when there is something new, and leaves the page where the reader is */
+const hint=document.querySelector('[data-hint]');
+if(hint)setInterval(async()=>{if(document.hidden)return;try{const r=await fetch(hint.dataset.hint);if(r.ok&&+(await r.json()).status>+hint.dataset.status)hint.querySelector('.newer').hidden=false}catch{}},20000);
 // On a narrow screen the side menu is a row that scrolls, so bring the current page into view.
 {const s=document.querySelector('.side'),a=s?.querySelector('[aria-current]');if(a&&s.scrollWidth>s.clientWidth+2)s.scrollLeft+=a.getBoundingClientRect().left-s.getBoundingClientRect().left-(s.clientWidth-a.offsetWidth)/2}
 

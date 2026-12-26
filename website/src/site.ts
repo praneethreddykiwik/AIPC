@@ -52,6 +52,10 @@ We keep your name, email, phone, place and question so that we can answer you. T
 
 Verified members of our community can also read your question, unless you choose to keep it private. We remove your name and contact details first. You can take the question back at any time.
 
+## In the open community
+
+Everyone can read what you write in the [Community](/community), with the name you choose there. Your email and account name are never shown. You can delete your own messages at any time.
+
 ## What we never do
 
 - Use your question for political campaigning

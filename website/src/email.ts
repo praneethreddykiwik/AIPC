@@ -4,6 +4,9 @@ import { config } from './config.ts';
 /** True when a real mail server is set up in .env. The site refuses to leave demo mode without it. */
 export const liveEmailReady = !!(config.smtpUrl && config.emailFrom);
 
+/** The page a saved email points to. The site's address can change, so only the part after it counts. */
+export const pageOf = (link: string) => { try { const u = new URL(link); return '/' + (u.pathname + u.search + u.hash).replace(/^\/+/, '') } catch { return '' } };
+
 /** The one place emails leave from. They are saved first, so a slow mail server never loses one or keeps a visitor waiting. */
 export async function sendEmail(db: Q, to: string, subject: string, body: string, path = '', label = 'Open') {
   if (!to) return;

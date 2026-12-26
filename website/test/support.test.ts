@@ -85,3 +85,10 @@ test('visitors do not see our draft notes, and the office still does', async () 
   for (const u of ['/about', '/privacy', '/terms', '/respect', '/accessibility', '/contact', '/leaders', '/', '/search?q=draft']) assert.doesNotMatch(text((await p.get(u)).body), /\[(Draft|Refund)/, u);
   assert.match((await (await as('kiran')).get('/office/pages/terms')).body, /\[Draft\./);
 });
+test('links in saved emails still work after the site gets a new address', async () => {
+  const { pageOf } = await import('../src/email.ts');
+  assert.equal(pageOf('https://old.example.com/q/DEMO-1.abc?x=1'), '/q/DEMO-1.abc?x=1'); assert.equal(pageOf('https://old.example.com//evil.example'), '/evil.example'); assert.equal(pageOf(''), '');
+  const m = await db.one(`INSERT INTO emails(to_email,subject,body,link,link_label,status) VALUES('asha@demo.test','Old address','Hello','https://old-address.example.com/account/membership','Open','demo') RETURNING id`);
+  assert.match((await new Person().get('/demo/inbox')).body, /class="btn" href="\/account\/membership"/);
+  assert.equal((await (await as('asha')).post(`/account/messages/${m.id}/open`)).headers.location, '/account/membership');
+});

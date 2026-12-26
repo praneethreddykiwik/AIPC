@@ -1,11 +1,21 @@
 /** Tables for role invitations and the phase 3 features. Added to the main schema in db.ts. */
-export const phase3Tables = ['role_asks', 'signups', 'mentors', 'pairs', 'pair_notes', 'lessons', 'learned', 'policies', 'evidence', 'providers', 'companies', 'refunds', 'tickets'];
+export const phase3Tables = ['role_asks', 'signups', 'mentors', 'pairs', 'pair_notes', 'lessons', 'learned', 'policies', 'evidence', 'providers', 'companies', 'refunds', 'tickets', 'thanks'];
 export const phase3Schema = `
 -- An invitation comes from the team. A request comes from the person. Neither gives any right until the other side agrees.
 CREATE TABLE IF NOT EXISTS role_asks(id serial PRIMARY KEY, kind text NOT NULL CHECK(kind IN('invite','request')), email text NOT NULL, role text NOT NULL, chapter_id int REFERENCES chapters, subject text NOT NULL DEFAULT '', credential text NOT NULL DEFAULT '', role_ends timestamptz, why text NOT NULL, status text NOT NULL DEFAULT 'open' CHECK(status IN('open','accepted','refused','cancelled')), note text NOT NULL DEFAULT '', by_id int REFERENCES users, decided_by int REFERENCES users, created_at timestamptz NOT NULL DEFAULT now(), ends_at timestamptz NOT NULL, decided_at timestamptz);
 CREATE INDEX IF NOT EXISTS role_asks_email ON role_asks(email) WHERE status='open';
 -- A private question its owner chose to show to members, without their name. Their replies carry the mark too.
 ALTER TABLE talks ADD COLUMN IF NOT EXISTS question_id int REFERENCES questions ON DELETE SET NULL, ADD COLUMN IF NOT EXISTS asker bool NOT NULL DEFAULT false;
+-- The open community uses the same table. held: several reports took it out of sight until the office reads it. reply_to: the message it answers.
+ALTER TABLE talks ADD COLUMN IF NOT EXISTS open bool NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS held bool NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS reply_to int REFERENCES talks ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS talks_open ON talks(id) WHERE open AND parent_id IS NULL;
+CREATE INDEX IF NOT EXISTS talks_reply ON talks(reply_to) WHERE reply_to IS NOT NULL;
+CREATE INDEX IF NOT EXISTS talks_author ON talks(author_id, created_at);
+CREATE TABLE IF NOT EXISTS thanks(talk_id int NOT NULL REFERENCES talks ON DELETE CASCADE, user_id int NOT NULL REFERENCES users ON DELETE CASCADE, created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(talk_id, user_id));
+CREATE INDEX IF NOT EXISTS thanks_user ON thanks(user_id);
+-- The name and badge a person chose for the open community.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS handle text NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS badge bool NOT NULL DEFAULT false;
+CREATE UNIQUE INDEX IF NOT EXISTS users_handle ON users(lower(handle)) WHERE handle<>'';
 -- Someone without an account can show a question too, so a topic may have no author.
 ALTER TABLE talks ALTER COLUMN author_id DROP NOT NULL;
 CREATE TABLE IF NOT EXISTS tickets(id serial PRIMARY KEY, ref text UNIQUE NOT NULL, kind text NOT NULL, topic text NOT NULL DEFAULT '', name text NOT NULL, email text NOT NULL, phone text NOT NULL DEFAULT '', body text NOT NULL, status text NOT NULL DEFAULT 'open' CHECK(status IN('open','closed')), reply text NOT NULL DEFAULT '', handled_by int REFERENCES users, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now());

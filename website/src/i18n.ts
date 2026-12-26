@@ -7,6 +7,7 @@ import { fifth, fifthLines } from './te-people.ts';
 import { sixth, sixthLines } from './te-catchup.ts';
 import { seventh, seventhLines } from './te-roles.ts';
 import { eighth } from './te-words.ts';
+import { ninth } from './te-community.ts';
 /** Draft Telugu. A Telugu speaker must check every line before launch. Missing lines show in English. */
 const te: Record<string, string> = {
   'Get help': 'సహాయం', 'Chapters': 'చాప్టర్లు', 'Leaders': 'నాయకులు', 'Updates': 'తాజా విషయాలు', 'About': 'మా గురించి', 'Sign in': 'సైన్ ఇన్', 'My account': 'నా ఖాతా', 'My work': 'నా పని', 'Ask a question': 'ప్రశ్న అడగండి', 'Menu': 'మెనూ',
@@ -29,7 +30,7 @@ const te: Record<string, string> = {
   'Rent, contracts, consumer rights and family matters.': 'అద్దె, ఒప్పందాలు, వినియోగదారుల హక్కులు, కుటుంబ విషయాలు.', 'Tax, GST and keeping your business papers in order.': 'పన్ను, GST, వ్యాపార పత్రాల నిర్వహణ.', 'Starting up, first licences and finding your feet.': 'వ్యాపారం ప్రారంభం, మొదటి లైసెన్సులు.', 'Building safety, technical work and training.': 'భవన భద్రత, సాంకేతిక పని, శిక్షణ.', 'Courses, exams and choosing what to study next.': 'కోర్సులు, పరీక్షలు, తర్వాత ఏం చదవాలి.', 'Online safety, digital tools and technology jobs.': 'ఆన్‌లైన్ భద్రత, డిజిటల్ సాధనాలు, టెక్నాలజీ ఉద్యోగాలు.', 'Plans, permissions and hiring the right builder.': 'ప్లాన్లు, అనుమతులు, సరైన బిల్డర్ ఎంపిక.', 'Contracts, copyright and getting paid fairly.': 'ఒప్పందాలు, కాపీరైట్, న్యాయమైన చెల్లింపు.', 'Branding, products and working with clients.': 'బ్రాండింగ్, ఉత్పత్తులు, క్లయింట్లతో పని.',
   'all of India': 'భారతదేశం అంతా',
 };
-for (const part of [eighth, more, second, third, fourth, fifth, sixth, seventh]) for (const [k, v] of Object.entries(part)) te[k] ??= v;
+for (const part of [ninth, eighth, more, second, third, fourth, fifth, sixth, seventh]) for (const [k, v] of Object.entries(part)) te[k] ??= v;
 export type T = (s: string) => string;
 export const translator = (lang: string): T => lang === 'te' ? s => te[s] ?? s : s => s;
 
