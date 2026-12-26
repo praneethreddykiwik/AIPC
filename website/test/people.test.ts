@@ -56,5 +56,5 @@ test('the member list gives each person one status, and filters work', async () 
   assert.doesNotMatch(await get('?q=%25'), /Ravi/, 'a percent sign is not a wildcard'); assert.equal((await nisha.get('/admin/members?st=constructor&page=-4')).statusCode, 200);
 });
 test('the open test inbox hides most of a real email address', async () => {
-  await db.q(`INSERT INTO emails(to_email,subject,body) VALUES('someone.real@mail.in','Hello','x')`); const b = (await new Person().get('/demo/inbox')).body; assert.match(b, /so•••@mail\.in/); assert.doesNotMatch(b, /someone\.real/);
+  await db.q(`INSERT INTO emails(to_email,subject,body) VALUES('someone.real@mail.in','Hello','x')`); const b = (await new Person().get('/role-access/inbox')).body; assert.match(b, /so•••@mail\.in/); assert.doesNotMatch(b, /someone\.real/);
 });

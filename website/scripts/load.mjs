@@ -27,8 +27,8 @@ try {
   await crowd('Reading public pages', 400, () => call(pick(pages)));
   let asked = 0;
   asked = await crowd('Sending a question', 20, () => send('/ask', { body: 'My landlord wants me to leave in two days. What are my rights?', subject: 'law', state: 'Telangana', district: 'Hyderabad', name: 'Load Test', email: `p${Math.random().toString(36).slice(2)}@example.in`, phone: '9876543210', language: 'English', agree: '1' }));
-  const demo = await (await fetch(base + '/demo')).text(), ids = [...demo.matchAll(/\/demo\/as\/(\d+)/g)].map(x => x[1]);
-  const jars = await Promise.all(ids.map(async id => (await send('/demo/as/' + id, {})).r.headers.getSetCookie().map(x => x.split(';')[0]).join('; ')));
+  const demo = await (await fetch(base + '/role-access')).text(), ids = [...demo.matchAll(/\/demo\/as\/(\d+)/g)].map(x => x[1]);
+  const jars = await Promise.all(ids.map(async id => (await send('/role-access/as/' + id, {})).r.headers.getSetCookie().map(x => x.split(';')[0]).join('; ')));
   await crowd('Signed-in pages', 50, () => call(pick(['/account', '/account/membership', '/account/questions']), { headers: { cookie: pick(jars) } }));
   // The control room counts what is really in the database.
   const admin = demo.slice(demo.indexOf('Main admin')).match(/\/demo\/as\/(\d+)/)[1], room = await (await fetch(base + '/admin', { headers: { cookie: jars[ids.indexOf(admin)] } })).text(), kept = Number(room.match(/([\d,]+) open questions/)?.[1].replace(/,/g, ''));

@@ -1,4 +1,4 @@
-import { sampleCommunity } from './seed-community.ts';
+import { membersReply, sampleCommunity } from './seed-community.ts';
 import { realPhotos } from './real-photos.ts';
 import { realEvents } from './real-events.ts';
 import { newWords } from './new-words.ts';
@@ -136,7 +136,7 @@ async function newPictures(db: Db) {
 }
 
 /** Samples for features added later. Runs once, and leaves everything else as it is. */
-export async function more(db: Db) { await first(db); await team(db); await phaseTwo(db); await phaseThree(db); await realEvents(db); await newWords(db); await realPhotos(db); await oneRoleEach(db); await sampleCommunity(db) }
+export async function more(db: Db) { await first(db); await team(db); await phaseTwo(db); await phaseThree(db); await realEvents(db); await newWords(db); await realPhotos(db); await oneRoleEach(db); await sampleCommunity(db); await membersReply(db) }
 /**
  * One clear role for each demo person. Ravi is the member, Priya leads the Hyderabad chapter, Sana leads the state and the nation,
  * and the chairman has a view of his own. The two people change places, with everything sent to them, so no account is lost.

@@ -6,7 +6,7 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 
 const box = document.querySelector('.m3'), stage = box.querySelector('.m3b'), still = matchMedia('(prefers-reduced-motion:reduce)').matches, live = !!document.getElementById('map-head');
 const CX = 448, CY = 515, FOV = 26, TILT = .72;
-const C = { plain: ['#ffffff', '#9c8a62'], has: ['#C8923F', '#8a5c1c'], on: ['#5E8F6B', '#17382b'], over: ['#E5C98E', '#a8762c'], overHas: ['#dba850', '#9A6A22'], far: ['#efeadb', '#cfc6ac'], nt: ['#d5d1c2', '#b7b19c'] };
+const C = { plain: ['#ffffff', '#9c8a62'], has: ['#C8923F', '#8a5c1c'], on: ['#5E8F6B', '#17382b'], over: ['#A9CBEA', '#3F6F9F'], overHas: ['#5B93CC', '#1F4A75'], far: ['#efeadb', '#cfc6ac'], nt: ['#d5d1c2', '#b7b19c'] };
 const col = Object.fromEntries(Object.entries(C).map(([k, v]) => [k, v.map(c => new Color(c))]));
 
 let gl;
@@ -164,10 +164,10 @@ async function start() {
   }
   if (live) {
     document.addEventListener('click', e => { const a = e.target.closest?.('.m3 a[data-n],a[data-map]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); open(a.getAttribute('href')) });
-    const send = f => { const q = new URLSearchParams([...new FormData(f)].filter(([, x]) => x)); open('/chapters' + (q.size ? '?' + q : '')) };
+    const send = f => { const q = new URLSearchParams([...new FormData(f)].filter(([, x]) => x)); return open('/chapters' + (q.size ? '?' + q : '')) };
     const act = document.getElementById('map-act');
     act.addEventListener('change', e => { const f = e.target.form; if (e.target.name === 'state' && f.elements.district) f.elements.district.value = ''; send(f) });
-    act.addEventListener('submit', e => { e.preventDefault(); send(e.target) });
+    act.addEventListener('submit', e => { e.preventDefault(); send(e.target).then(() => { const n = document.getElementById('map-teams'); n.tabIndex = -1; n.focus({ preventScroll: true }); n.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth' }) }) });
     addEventListener('popstate', () => open(location.pathname + location.search, false));
   }
   cv.addEventListener('webglcontextlost', () => box.classList.remove('on'));

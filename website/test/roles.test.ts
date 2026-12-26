@@ -13,7 +13,7 @@ test('the sample activity is added only once', async () => {
   assert.ok(Number(a.q) > 100 && Number(a.m) > 40); await activity(db); assert.deepEqual(await n(), a);
 });
 test('the demo page names every role, and each person opens their own profile', async () => {
-  const demo = (await new Person().get('/demo')).body;
+  const demo = (await new Person().get('/role-access')).body;
   for (const r of Object.values(roles)) assert.ok(demo.includes(`<h3>${r.name}</h3>`), r.name);
   for (const [who, role] of Object.entries(cast)) {
     const p = await as(who), b = await p.get(role === 'chairman' ? '/chairman' : '/profile'); assert.equal(b.statusCode, 200, who);
@@ -21,7 +21,7 @@ test('the demo page names every role, and each person opens their own profile', 
     assert.match(b.body, /What this role can do/); assert.match(b.body, /What this role cannot do/); assert.doesNotMatch(b.body, /@demo\.test/, who);
     for (const [name, , to] of roles[role].can) assert.equal((await p.get(to)).statusCode, 200, `${who}: ${name}`);
   }
-  const enter = await new Person().post(`/demo/as/${(await as('meera')).id}`); assert.match(String(enter.headers.location), /^\/profile/);
+  const enter = await new Person().post(`/role-access/as/${(await as('meera')).id}`); assert.match(String(enter.headers.location), /^\/profile/);
 });
 test('only the chairman and an admin follow the whole organisation', async () => {
   const pages = ['/chairman', '/chairman/team', '/chairman/members', '/chairman/people/2'];
@@ -42,7 +42,7 @@ test('the numbers on a profile match the work', async () => {
   assert.match((await ravi.get('/profile?as=admin')).body, /<h1>Member<\/h1>/);
 });
 test('accessibility: every profile and the chairman’s pages', async () => {
-  const l: any[] = [[new Person(), '/demo']]; for (const [who, role] of Object.entries(cast)) l.push([await as(who), role === 'chairman' ? '/chairman' : '/profile']);
+  const l: any[] = [[new Person(), '/role-access']]; for (const [who, role] of Object.entries(cast)) l.push([await as(who), role === 'chairman' ? '/chairman' : '/profile']);
   const ch = await as('chairman'); for (const u of ['/chairman/team', '/chairman/members', '/chairman/people/2', '/chairman/people/12']) l.push([ch, u]);
   assert.deepEqual(await check(l), []);
 });

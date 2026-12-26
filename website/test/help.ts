@@ -35,7 +35,7 @@ export class Person {
     return app.inject({ method: 'POST', url: '/account/verification', payload, headers: { host: 'site.test', origin: 'http://site.test', cookie: `aipc_s=${this.jar.aipc_s}`, 'content-type': `multipart/form-data; boundary=${b}` } });
   }
 }
-export const as = async (name: string) => { const p = new Person(), u = await db.one(`SELECT id FROM users WHERE email=$1`, [name + '@demo.test']); await p.post('/demo/as/' + u.id); return Object.assign(p, { id: u.id }) };
+export const as = async (name: string) => { const p = new Person(), u = await db.one(`SELECT id FROM users WHERE email=$1`, [name + '@demo.test']); await p.post('/role-access/as/' + u.id); return Object.assign(p, { id: u.id }) };
 export const soon = (days: number) => new Date(Date.now() + days * 864e5).toISOString().slice(0, 10);
 export const Q = { body: 'My landlord wants me to leave in two days. What are my rights?', subject: 'law', state: 'Telangana', district: 'Hyderabad', name: 'Test Person', email: 'person@demo.test', phone: '98765 43210', language: 'English', agree: '1' };
 export const good = 'Read your agreement first. It should say how much notice each side must give before moving out.';

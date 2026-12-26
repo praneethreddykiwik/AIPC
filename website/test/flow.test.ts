@@ -12,7 +12,7 @@ test('every public page opens, in both languages', async () => {
   const p = new Person();
   for (const lang of ['en', 'te']) {
     await p.post('/language', { to: lang, back: '/' });
-    for (const u of ['/', '/help', '/help?q=rent', '/help/starting-a-home-business-in-telangana', '/chapters', '/chapters/hyderabad', '/chapters?state=Goa', '/story', '/respect', '/leaders', '/updates', '/about', '/gallery', '/search', '/search?q=rent', '/credits', '/gallery?album=Jharkhand', '/join', '/ask', '/complaints', '/privacy', '/terms', '/accessibility', '/signin', '/demo', '/demo/inbox', '/health', '/api/v1/guides?q=rent', '/api/v1/chapters']) { const r = await p.get(u); assert.equal(r.statusCode, 200, u); assert.doesNotMatch(r.body, /undefined|\[object|NaN/, u) }
+    for (const u of ['/', '/help', '/help?q=rent', '/help/starting-a-home-business-in-telangana', '/chapters', '/chapters/hyderabad', '/chapters?state=Goa', '/story', '/respect', '/leaders', '/updates', '/about', '/gallery', '/search', '/search?q=rent', '/credits', '/gallery?album=Jharkhand', '/join', '/ask', '/complaints', '/privacy', '/terms', '/accessibility', '/signin', '/role-access', '/role-access/inbox', '/health', '/api/v1/guides?q=rent', '/api/v1/chapters']) { const r = await p.get(u); assert.equal(r.statusCode, 200, u); assert.doesNotMatch(r.body, /undefined|\[object|NaN/, u) }
   }
   assert.match((await p.get('/')).body, /కాంగ్రెస్ కథ వెనుక ఉన్న నిపుణులు/);
   assert.equal((await p.get('/nothing-here')).statusCode, 404);
@@ -297,7 +297,7 @@ test('a new chapter waits for a head, and every action is in the log', async () 
 });
 test('the topics, the map and the story lead somewhere real', async () => {
   const p = new Person(), home = (await p.get('/')).body, story = (await p.get('/story')).body;
-  assert.equal(home.match(/href="\/chapters\?state=/g)!.length, 36); assert.match(home, /Telangana, \d+ local team/); assert.doesNotMatch(home, /href="tel:(1930|112)"/); assert.match(home, /href="https:\/\/x\.com\/profcong"/); assert.match((await p.get('/ask')).body, /href="tel:112"/);
+  assert.equal(home.match(/href="\/chapters\?state=/g)!.length, 36); assert.match(home, /Telangana, \d+ local team/); assert.doesNotMatch(home, /href="tel:(1930|112)"/); assert.match(home, /href="https:\/\/x\.com\/profcong"/); assert.doesNotMatch((await p.get('/ask')).body, /tel:112/);
   assert.match((await p.get('/chapters?state=Goa')).body, /No local team here yet/); assert.match((await p.get('/chapters?state=Telangana')).body, /Local teams here read/);
   const goa = (await p.get('/chapters?state=Goa')).body, hyd = (await p.get('/chapters?state=Telangana&district=Hyderabad')).body, med = (await p.get('/chapters?state=Telangana&district=Medak')).body;
   assert.equal(goa.match(/href="\/chapters\?state=Goa&amp;district=/g)!.length, 2); assert.match(goa, /<option[^>]*>North Goa/); assert.equal(hyd.match(/data-n="[^"]+" data-at/g)!.length, 36 + 33);
@@ -395,4 +395,10 @@ test('the circles show Congress people by profession, and the removed lines stay
   for (const x of ['Economists', 'Authors and journalists', 'Lawyers', 'Gopal Krishna Gokhale', 'Sarojini Naidu']) assert.ok(home.includes(x), x);
   assert.equal([...home.matchAll(/art\/face-/g)].length, 12); assert.doesNotMatch(home, /face-ambedkar|compare the two styles|Borders come from/);
   const leaders = (await p.get('/leaders')).body; assert.match(leaders, /class="lrole"/); assert.doesNotMatch(leaders, /shashitharoor\.in/);
+});
+test('chapters show their people with a photo and a role', async () => {
+  const p = new Person(), at = async (u: string) => (await p.get(u)).body, st = await at('/chapters?state=Telangana'), hyd = await at('/chapters?state=Telangana&district=Hyderabad');
+  for (const b of [st, hyd, await at('/chapters/hyderabad')]) { assert.match(b, /Pranneth Ramaswamy/); assert.match(b, /IT Expert/); assert.match(b, /people\/pranneth-ramaswamy\.webp/) }
+  assert.match(st, /Chapter head/); assert.match(st, /action="\/chapters#map-teams"/); assert.doesNotMatch(await at('/chapters?state=Goa'), /Pranneth/);
+  const old = await p.get('/demo'); assert.equal(old.statusCode, 301); assert.equal(old.headers.location, '/role-access');
 });

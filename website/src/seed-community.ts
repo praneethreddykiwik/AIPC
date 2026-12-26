@@ -1,4 +1,5 @@
 import type { Db } from './db.ts';
+import { rules } from './config.ts';
 
 /** Sample conversations for the open community. The writers are the demo people, and every title says [Sample]. Runs once. */
 type Say = [who: string, body: string, answers?: Say[], thanks?: number];
@@ -40,5 +41,24 @@ export async function sampleCommunity(db: Db) {
       const add = async (l: Say[], to: number | null) => { for (const [w, text, next = [], k = 0] of l) if (id[w]) { const x = await put(id[w], text, top, to); await like(x, id[w], k); await add(next, x) } };
       await add(answers, null);
     }
+  });
+}
+
+/** Only verified members reply, so the demo professionals become members and the visitor's two sample replies change. Runs once. */
+export async function membersReply(db: Db) {
+  await db.tx(async t => {
+    if (!await t.one(`INSERT INTO marks VALUES('members-reply') ON CONFLICT DO NOTHING RETURNING key`)) return;
+    const id = async (k: string) => (await t.one(`SELECT id FROM users WHERE email=$1 AND demo_note<>''`, [k + '@demo.test']))?.id as number | undefined, anita = await id('anita') ?? null;
+    for (const k of ['priya', 'meera', 'arjun', 'farhan', 'latha']) {
+      const u = await id(k), m = u && await t.one(`INSERT INTO memberships(user_id,number,plan,starts_at,ends_at) VALUES($1,$2,'once',now()-interval '40 days',now()-interval '40 days'+make_interval(years=>$3)) ON CONFLICT(user_id) DO NOTHING RETURNING id`, [u, 'DEMO-M-C-' + k.toUpperCase(), rules.membershipYears]);
+      if (m) await t.q(`INSERT INTO payments(membership_id,part,amount,due_at,paid_at,receipt,bank_ref,matched_by,matched_at) VALUES($1,1,$2,now()-interval '40 days',now()-interval '40 days',$3,$4,$5,now()-interval '38 days')`, [m.id, rules.fee, 'TEST-C-' + k.toUpperCase(), 'SAMPLE-C-' + k.toUpperCase(), anita]);
+    }
+    const asha = await id('asha'), priya = await id('priya'), sana = await id('sana');
+    if (!asha || !priya) return;
+    const moved = await t.one(`UPDATE talks SET author_id=$2 WHERE author_id=$1 AND open AND parent_id IS NOT NULL AND body='Talks about different jobs. Many children have only met teachers and shopkeepers.' RETURNING id`, [asha, priya]);
+    if (moved) await t.q(`DELETE FROM thanks WHERE talk_id=$1 AND user_id=$2`, [moved.id, priya]);
+    // A sample thank-you from a visitor, and the sample answer to it.
+    const thanks = await t.one(`SELECT id FROM talks WHERE author_id=$1 AND open AND parent_id IS NOT NULL AND body='Thank you. A small project feels possible. I will start this weekend.'`, [asha]);
+    if (thanks) { await t.q(`DELETE FROM talks WHERE reply_to=$1 AND author_id=$2 AND body='That is a good first step. Share how it goes here, if you like.'`, [thanks.id, sana]); await t.q(`DELETE FROM talks WHERE id=$1`, [thanks.id]) }
   });
 }

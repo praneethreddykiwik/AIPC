@@ -15,7 +15,7 @@ test('every private page is closed to visitors and to people without the right',
   const { ref } = await send(), pages: Record<string, string[]> = {
     '/admin': ['nisha', 'dev'], '/admin/threads': ['nisha', 'dev'], ['/admin/threads/' + ref]: ['nisha', 'dev'], '/admin/work': ['nisha', 'dev'], '/admin/accounts': ['nisha', 'dev'], '/admin/responses': ['nisha'], '/admin/members': ['nisha'], '/admin/mail': ['nisha', 'dev'], '/admin/openings': ['nisha'], '/admin/settings': ['nisha'],
     '/office/people': ['nisha', 'kiran'], '/office/access': ['nisha', 'kiran'], '/office/content': ['nisha', 'kiran'], '/office/chapters': ['nisha', 'kiran'], '/office/talks': ['nisha', 'kiran'], '/office/activity': ['nisha', 'kiran'], '/office/complaints': ['nisha', 'kiran', 'dev'], '/office/tickets': ['nisha', 'kiran', 'dev'],
-    '/team/inbox': ['priya', 'sana'], '/team/similar': ['priya', 'sana'], '/team/answers': ['priya', 'sana', 'meera', 'arjun'], '/team/review': ['farhan'], '/team/verify': ['latha', 'imran'], '/members': ['ravi', 'sana', 'kiran', 'nisha'],
+    '/team/inbox': ['priya', 'sana'], '/team/similar': ['priya', 'sana'], '/team/answers': ['priya', 'sana', 'meera', 'arjun'], '/team/review': ['farhan'], '/team/verify': ['latha', 'imran'], '/members': ['ravi', 'sana', 'kiran', 'nisha', 'priya', 'meera', 'arjun', 'farhan', 'latha'],
   };
   const names = ['nisha', 'dev', 'kiran', 'priya', 'sana', 'meera', 'arjun', 'farhan', 'latha', 'imran', 'ravi', 'asha'], anon = new Person();
   for (const u of Object.keys(pages)) assert.match((await anon.get(u)).headers.location, /^\/signin/, u);
